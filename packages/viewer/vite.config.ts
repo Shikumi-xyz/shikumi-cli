@@ -1,5 +1,5 @@
 /**
- * The library build (P7 D15): dist/index.js with React and the other dependencies left to the
+ * The library build (ADR-0008): dist/index.js with React and the other dependencies left to the
  * host, so it has one React; the CSS in dist/style.css; the brand SVGs inlined.
  */
 import { defineConfig } from "vite";

@@ -5,7 +5,7 @@
  * Runs the local check, then sends the model folder to Shikumi as the project's next version
  * (the project is found, or made, by project.json → id in the key's org). Prints the version
  * and a link, or "no changes". The check's result travels with the upload and shows on the
- * versions page; a failing check still pushes (ADR-0010). Credentials: ./config.ts.
+ * versions page; a failing check still pushes (ADR-0003). Credentials: ./config.ts.
  */
 import { checkModel, checkSummary } from "../check.ts";
 import { resolveModel } from "../models.ts";
@@ -16,7 +16,7 @@ import { ConfigError, syncConfig, type SyncConfig } from "./config.ts";
 export type CheckSummary = ReturnType<typeof checkSummary>;
 
 /**
- * Run the check on a model directory, in process (P7 D3). Throws when it can't finish (a file
+ * Run the check on a model directory, in process (ADR-0003). Throws when it can't finish (a file
  * that isn't JSON), with the reason.
  */
 export function runCheck(dir: string): CheckSummary {

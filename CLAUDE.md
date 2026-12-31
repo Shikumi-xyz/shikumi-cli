@@ -4,6 +4,25 @@ The Shikumi CLI, engine and viewer, published to npm as `@shikumi-xyz/cli`, `@sh
 and `@shikumi-xyz/viewer`. The hosted service (API, web app) lives elsewhere and consumes the
 last two from npm. Read `README.md` and `docs/ontology.md` before changing the ontology.
 
+## Key documents
+
+| Document                         | What it holds                                                          |
+| -------------------------------- | ---------------------------------------------------------------------- |
+| `README.md`                      | What Shikumi is, the commands, the layout, developing                  |
+| `NEXT.md`                        | The session handoff: where things stand, open items, the first step    |
+| `docs/adr/`                      | Decisions with lasting impact ([index](docs/adr/README.md))            |
+| `docs/ontology.md`               | The ontology, the check, the rules for a model                         |
+| `RELEASING.md`                   | How a version is published, and the first publish                      |
+| `packages/*/README.md`           | Each package's npm page                                                |
+
+## How work goes
+
+- One branch per change, from the latest `main` (`<kind>/<slug>`, e.g. `feat/view-port-flag`),
+  and a PR to `main`; CI (`ci.yml`) must pass. Merge when the user says so.
+- A decision with lasting impact gets an ADR (next number in `docs/adr/README.md`), and code
+  cites it only where the why isn't clear from the code: `// ADR-0007: 127.0.0.1 only.`
+- Rewrite `NEXT.md` at the end of a session. It must stand alone.
+
 ## Rules
 
 - **No customer data.** Never commit a business's model, its names, its data or examples from

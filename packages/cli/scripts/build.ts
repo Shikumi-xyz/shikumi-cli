@@ -1,8 +1,8 @@
 /**
  * pnpm build (in packages/cli): bundles src/main.ts, with @shikumi-xyz/core and zod inlined, into
- * dist/shikumi.js (P7 D2), not minified so users' stack traces stay readable; builds the app
- * `shikumi view` serves into dist/viewer/ (P7 D14); and copies the shipped skills from the repo's
- * skills/ into skills/ (P7 D16).
+ * dist/shikumi.js (ADR-0005), not minified so users' stack traces stay readable; builds the app
+ * `shikumi view` serves into dist/viewer/ (ADR-0007); and copies the shipped skills from the repo's
+ * skills/ into skills/ (ADR-0006).
  */
 import { build } from "esbuild";
 import { cpSync, rmSync } from "node:fs";

@@ -4,7 +4,7 @@
  * Pushes the model once, then again whenever a model file changes: 2 s after the last change,
  * one push at a time (a change during a push queues one more). A model whose check fails is
  * not pushed: while a process is being written the folder is broken for minutes, and each
- * broken state would become a version (ADR-0010). Stop it with Ctrl-C.
+ * broken state would become a version (ADR-0003). Stop it with Ctrl-C.
  */
 import { watch as fsWatch } from "node:fs";
 import { resolveModel } from "../models.ts";

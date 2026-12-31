@@ -1,5 +1,5 @@
 /**
- * Where to push and with which key (ADR-0010, P7 D4): SHIKUMI_API_URL / SHIKUMI_API_KEY, else the
+ * Where to push and with which key (ADR-0003, ADR-0004): SHIKUMI_API_URL / SHIKUMI_API_KEY, else the
  * `sync` section of the first config source that has one (settings.ts: the user config). The section comes whole from one file, so a key is
  * never sent to another file's URL. Nothing is ever read from or written to a model's own
  * directory, which is usually committed.

@@ -1,4 +1,4 @@
-/** The build of the app `shikumi view` serves, into the package's dist/viewer/ (P7 D14). */
+/** The build of the app `shikumi view` serves, into the package's dist/viewer/ (ADR-0007). */
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 

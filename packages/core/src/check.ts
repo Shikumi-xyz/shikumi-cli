@@ -34,7 +34,7 @@
  * summary, for scripts.
  *
  * Exit code 1 on any error; warnings do not fail. `checkModel` is the check as a function, so push,
- * watch and the published CLI run it in process (P7 D3).
+ * watch and the published CLI run it in process (ADR-0003).
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";

@@ -1,7 +1,7 @@
 /**
  * The files a push sends: every `.json` under the model directory, by its relative POSIX path,
  * parsed. Dot-directories (`.git`, `.claude`…) and `node_modules` are skipped. The API keeps
- * only the paths that belong to a model and lists the rest as ignored (ADR-0005).
+ * only the paths that belong to a model and lists the rest as ignored (ADR-0002).
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";

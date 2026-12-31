@@ -1,5 +1,5 @@
 /**
- * `shikumi skills install` (P7 D6, D7): copies the bundled Claude Code skills into the user's skills
+ * `shikumi skills install` (ADR-0006): copies the bundled Claude Code skills into the user's skills
  * folder, or a project's. A folder holding `.shikumi-version` was installed by us and is replaced
  * (that is how users update); any other folder of the same name is someone else's and is left
  * alone unless --force.
@@ -9,7 +9,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** The skills the package ships; skills/ at the repo root is their one source (P7 D16). */
+/** The skills the package ships; skills/ at the repo root is their one source (ADR-0006). */
 export const SHIPPED = ["add-process", "shikumi-sync"] as const;
 export const MARKER = ".shikumi-version";
 

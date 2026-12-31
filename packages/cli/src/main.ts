@@ -1,6 +1,6 @@
 /**
- * The `shikumi` command (P7 D5): one binary, a subcommand each, no CLI framework. Settings come
- * from the user config (P7 D4, D12) and the environment.
+ * The `shikumi` command (ADR-0005): one binary, a subcommand each, no CLI framework. Settings come
+ * from the user config (ADR-0004) and the environment.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

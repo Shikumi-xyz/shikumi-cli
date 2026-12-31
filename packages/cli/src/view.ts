@@ -1,5 +1,5 @@
 /**
- * `shikumi view` (P7 D13, D14): the viewer on the models of this machine. A small node:http
+ * `shikumi view` (ADR-0007): the viewer on the models of this machine. A small node:http
  * server, on 127.0.0.1 only because the files name a private repo's code, that serves
  *   GET /            the viewer app, built into dist/viewer/ by the package build
  *   GET /files.json  every .json file of the models, keyed `<project id>/<path in the model>`

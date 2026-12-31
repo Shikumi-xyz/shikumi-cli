@@ -1,5 +1,5 @@
 /**
- * Where Shikumi's settings live (P7 D4): the model list and the sync key, in config files of one
+ * Where Shikumi's settings live (ADR-0004): the model list and the sync key, in config files of one
  * shape, `{ "models": ["~/Code/acme/shikumi-acme"], "sync": { "apiUrl", "apiKey" } }`.
  *
  *  - the user config, `$XDG_CONFIG_HOME/shikumi/config.json` (default `~/.config/shikumi/`),
