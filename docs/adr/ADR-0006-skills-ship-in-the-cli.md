@@ -11,7 +11,8 @@ they ship apart, their versions drift.
 
 - `skills/` at the repo root is their only source. The cli build copies them into the package;
   `shikumi skills install` copies them into `$CLAUDE_CONFIG_DIR/skills` (default
-  `~/.claude/skills`), or `./.claude/skills` with `--project`.
+  `~/.claude/skills`), or `./.claude/skills` with `--project`. Other agents' folders:
+  ADR-0009.
 - Skills call `npx @shikumi-xyz/cli …`, never `npx shikumi` (another package's name), and read
   their references from their own folder (`reference/ontology.md`,
   `reference/shikumi.schema.json`, kept current by `pnpm schema`).

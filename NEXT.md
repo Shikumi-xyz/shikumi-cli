@@ -3,7 +3,7 @@
 Rewrite this file at the end of each session. It must stand alone: the next session sees nothing
 else.
 
-_Last updated: 2026-12-31._
+_Last updated: 2026-12-31 (after the first real-project test)._
 
 ## Where things stand
 
@@ -32,24 +32,17 @@ _Last updated: 2026-12-31._
   in neutral words, before 0.1.0 is published.
   First run (2026-12-31, a Python/FastAPI + Celery backend, packed CLI 0.1.0): one process of
   30 steps / 45 anchors and an inventory of 73 flows / 42 entities pass `check` and `--stamp`;
-  `view` serves them. What it showed:
-  - **F1: no way to start a model.** No `shikumi init`; `add-process` assumes `project.json`
-    exists. A new user must hand-write `project.json`, `catalog.json`, `entities.json`.
-  - **F2: nothing builds `inventory.json`** (the list of every flow). It was done by hand with a
-    subagent; it wants its own skill (or a step in `add-process` for a model's first process).
-  - **F3: the skill's field table is not the schema.** Branches need `id` and `to` (the table
-    says label/condition), scenarios need `summary`, questions use `text`. Mark the required
-    fields in the table, or give one complete minimal process.
-  - **F4: an `error` step must lead somewhere** (`next` to an end); not said in the skill or
-    `docs/ontology.md`.
-  - **F5: "states as stored" is a trap with SQLAlchemy:** a plain `Enum(PyEnum)` column stores
-    member *names* (`RECEIVED`), not values (`"received"`). Worth a line in the skill.
-  - **F6: no parallel steps.** A Celery group (two stages at once) had to be drawn in sequence.
-    Schema question, not urgent.
-  - **F7: `project.json` → `glossary` takes markdown only;** a project with a JSON glossary
-    can't use concepts.
-  - **F8: `view` serves every `.json` in the model dir** (a stray draft file showed up in
-    `files.json`). Minor.
+  `view` serves them. What it showed, and where each went (branch `feat/first-run-fixes`):
+  - Fixed: **F1** no way to start a model → `shikumi init`; **F3** the skill's field table
+    left out required fields → required fields marked, plus a minimal process that a test runs
+    through `check`; **F4** an `error` step must lead somewhere → in the skill and
+    `docs/ontology.md`; **F5** SQLAlchemy stores enum names → a line in the skill.
+  - Also on that branch: `skills install --project [<dir>]` and `--agent` / `--all` for Claude
+    Code, Codex (`.agents/skills`), Cursor, GitHub Copilot, Gemini CLI (ADR-0009); a relative
+    `repo.path` is taken from the model directory.
+  - To file as issues (texts written, `gh` here is signed in as an account that can't see this
+    repo): **F2** nothing builds `inventory.json`; **F6** no parallel steps in the schema;
+    **F7** glossary must be markdown; **F8** `view` serves every `.json` in the model dir.
 - **T0: the first publish of 0.1.0**, by hand, following `RELEASING.md` ("The first release"),
   after the test. Needs the user's OK and their npm login (`npm whoami` = `bigromanov`, owner of
   the `shikumi-xyz` org, checked 2026-12-31). The plan agreed so far:

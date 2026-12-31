@@ -478,7 +478,7 @@ export const Project = z.object({
   repo: z.object({
     path: z
       .string()
-      .describe("Local checkout the anchors are relative to; ~ is expanded"),
+      .describe("Local checkout the anchors are relative to; ~ is expanded, a relative path is taken from the model directory"),
     ref: z.string().describe("Branch the model describes, e.g. origin/develop"),
     verifiedAt: z
       .string()

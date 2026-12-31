@@ -1,6 +1,6 @@
 /**
- * `shikumi skills install` (ADR-0006): copies the bundled Claude Code skills into the user's skills
- * folder, or a project's. A folder holding `.shikumi-version` was installed by us and is replaced
+ * `shikumi skills install` (ADR-0006, ADR-0009): copies the bundled skills into an agent's user
+ * skills folder, or a project's. A folder holding `.shikumi-version` was installed by us and is replaced
  * (that is how users update); any other folder of the same name is someone else's and is left
  * alone unless --force.
  */
@@ -22,9 +22,37 @@ export function bundledSkillsDir(moduleUrl: string = import.meta.url): string {
   return here.endsWith("/src/") ? join(here, "..", "..", "..", "skills") : join(here, "..", "skills");
 }
 
+/**
+ * The agents we install for, and where each looks for skills (ADR-0009): a folder under the
+ * user's home, and one under a project. `agents` is the shared Agent Skills folder that Codex
+ * reads and Cursor, Copilot and Gemini CLI read too.
+ */
+export const AGENTS = {
+  claude: { name: "Claude Code", user: ".claude/skills", project: ".claude/skills" },
+  agents: { name: "Codex and other Agent Skills agents", user: ".agents/skills", project: ".agents/skills" },
+  cursor: { name: "Cursor", user: ".cursor/skills", project: ".cursor/skills" },
+  copilot: { name: "GitHub Copilot", user: ".copilot/skills", project: ".github/skills" },
+  gemini: { name: "Gemini CLI", user: ".gemini/skills", project: ".gemini/skills" },
+} as const;
+export type Agent = keyof typeof AGENTS;
+/** Another name an agent is known by. */
+export const AGENT_ALIASES: Record<string, Agent> = { codex: "agents" };
+
+/** An agent's name as typed (`claude`, `codex`, …), or undefined when we don't know it. */
+export function parseAgent(name: string): Agent | undefined {
+  const n = name.trim().toLowerCase();
+  return Object.hasOwn(AGENTS, n) ? (n as Agent) : Object.hasOwn(AGENT_ALIASES, n) ? AGENT_ALIASES[n] : undefined;
+}
+
 /** Claude Code's user skills folder: $CLAUDE_CONFIG_DIR/skills, else ~/.claude/skills. */
 export function userSkillsDir(env: NodeJS.ProcessEnv = process.env): string {
   return join(env.CLAUDE_CONFIG_DIR?.trim() || join(homedir(), ".claude"), "skills");
+}
+
+/** Where `agent` looks for skills: in `project` when given, else in the user's home. */
+export function skillsDir(agent: Agent, project?: string, env: NodeJS.ProcessEnv = process.env): string {
+  if (project !== undefined) return join(project, AGENTS[agent].project);
+  return agent === "claude" ? userSkillsDir(env) : join(homedir(), AGENTS[agent].user);
 }
 
 export interface Installed {

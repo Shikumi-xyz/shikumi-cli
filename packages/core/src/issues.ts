@@ -24,7 +24,6 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   Catalog,
@@ -38,7 +37,7 @@ import {
   type TrackedIssue,
 } from "./schema.ts";
 import { resolveModel } from "./models.ts";
-import { defaultSources, type Sources } from "./settings.ts";
+import { defaultSources, repoDir, type Sources } from "./settings.ts";
 
 const HUB = 6;
 const MAX_PR_FILES = 60;
@@ -128,7 +127,7 @@ function sync(argv: string[], usage: string, sources: Sources): number {
   for (const e of [...entities, ...inventory.entities]) if (e.table) tables.set(e.table, `entity:${e.id}`);
 
   // Hubs: files anchored by too many elements, or changed by too many commits (local git, read-only).
-  const repoPath = project.repo.path.replace(/^~/, homedir());
+  const repoPath = repoDir(dir, project.repo.path);
   const git = (...a: string[]) =>
     execFileSync("git", ["-C", repoPath, ...a], { encoding: "utf8", maxBuffer: 256 << 20 });
   const refDate = git("log", "-1", "--format=%cI", project.repo.ref).trim();

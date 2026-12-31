@@ -4,7 +4,9 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
-import { bundledSkillsDir, installSkills, MARKER, SHIPPED, SkillsRefused, userSkillsDir } from "./skills.ts";
+import { checkModel } from "@shikumi-xyz/core/check";
+import { makeShop } from "@shikumi-xyz/core/fixture";
+import { AGENTS, bundledSkillsDir, installSkills, MARKER, parseAgent, SHIPPED, SkillsRefused, skillsDir, userSkillsDir } from "./skills.ts";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "shikumi-skills-"));
 
@@ -17,6 +19,22 @@ test("the skills come from the repo in dev, from the package when built", () => 
 test("user skills go to $CLAUDE_CONFIG_DIR/skills, else ~/.claude/skills", () => {
   assert.equal(userSkillsDir({ CLAUDE_CONFIG_DIR: "/c" }), "/c/skills");
   assert.equal(userSkillsDir({}), join(homedir(), ".claude", "skills"));
+});
+
+test("each agent's folders, user and project", () => {
+  assert.equal(skillsDir("claude", undefined, { CLAUDE_CONFIG_DIR: "/c" }), "/c/skills");
+  assert.equal(skillsDir("claude", "/p"), "/p/.claude/skills");
+  assert.equal(skillsDir("agents"), join(homedir(), ".agents", "skills"));
+  assert.equal(skillsDir("agents", "/p"), "/p/.agents/skills");
+  assert.equal(skillsDir("copilot"), join(homedir(), ".copilot", "skills"));
+  assert.equal(skillsDir("copilot", "/p"), "/p/.github/skills");
+  assert.equal(skillsDir("cursor", "/p"), "/p/.cursor/skills");
+  assert.equal(skillsDir("gemini"), join(homedir(), ".gemini", "skills"));
+  assert.equal(parseAgent("Codex"), "agents");
+  assert.equal(parseAgent("claude"), "claude");
+  assert.equal(parseAgent("toString"), undefined);
+  assert.equal(parseAgent("vim"), undefined);
+  assert.equal(Object.keys(AGENTS).length, 5);
 });
 
 test("the shipped skills carry their references and call the published CLI", () => {
@@ -53,4 +71,14 @@ test("install, reinstall, refuse a folder that isn't ours, --force", () => {
   const forced = installSkills({ target: other, version: "1", force: true });
   assert.deepEqual(forced.map((s) => s.action), ["installed", "overwritten"]);
   assert.notEqual(readFileSync(join(other, "shikumi-sync", "SKILL.md"), "utf8"), "mine");
+});
+
+test("the smallest process in add-process passes the check", () => {
+  const text = readFileSync(join(bundledSkillsDir(), "add-process", "SKILL.md"), "utf8");
+  const example = text.match(/```json\n([\s\S]*?)\n```/);
+  assert.ok(example, "add-process shows a process");
+  const shop = makeShop();
+  shop.write("processes/place-order.json", JSON.parse(example[1]));
+  const report = checkModel(shop.model);
+  assert.deepEqual(report.errors, []);
 });

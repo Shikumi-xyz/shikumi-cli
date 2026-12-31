@@ -2,8 +2,8 @@
  * The `shikumi` command (ADR-0005): one binary, a subcommand each, no CLI framework. Settings come
  * from the user config (ADR-0004) and the environment.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import { CHECK_USAGE, main as checkMain } from "@shikumi-xyz/core/check";
@@ -13,8 +13,9 @@ import { main as watchMain } from "@shikumi-xyz/core/sync/watch";
 import { ISSUES_USAGE, main as issuesMain } from "@shikumi-xyz/core/issues";
 import { addModel, modelDirs, removeModel, resolveModel } from "@shikumi-xyz/core/models";
 import { DEFAULT_PORT, serveViewer } from "./view.ts";
+import { INIT_USAGE, InitError, initModel, parseInitArgs } from "./init.ts";
 import { DEFAULT_API_URL } from "@shikumi-xyz/core/sync/config";
-import { installSkills, SkillsRefused, userSkillsDir } from "./skills.ts";
+import { AGENT_ALIASES, AGENTS, type Agent, installSkills, parseAgent, SkillsRefused, skillsDir, userSkillsDir } from "./skills.ts";
 
 /** src/main.ts and dist/shikumi.js both sit one level below package.json. */
 export const VERSION: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -22,6 +23,8 @@ export const VERSION: string = JSON.parse(readFileSync(new URL("../package.json"
 const help = () => `shikumi ${VERSION} — model what a business does, anchored to its code
 
 Usage:
+  ${INIT_USAGE}
+                                          start a model of a code repo (its current branch)
   shikumi check ${CHECK_USAGE}
   shikumi push ${PUSH_USAGE}
   shikumi watch <project | model dir>     push on every change whose check passes
@@ -36,9 +39,10 @@ Usage:
   shikumi models                          list registered models
   shikumi models add <model dir>          register a model, so its id works as <project>
   shikumi models remove <project | dir>
-  shikumi skills install [--project] [--force]
-                                          add-process and shikumi-sync, into ${tildify(userSkillsDir())}
-                                          (--project: ./.claude/skills)
+  shikumi skills install [--agent <name>[,<name>…] | --all] [--project [<dir>]] [--force]
+                                          add-process and shikumi-sync, for Claude Code into
+                                          ${tildify(userSkillsDir())}; --project: into a project
+                                          (default .); --agent: ${Object.keys(AGENTS).join(", ")}, codex
   shikumi help | --version
 
 <project> is a registered model's id; a path (e.g. .) works without registering.
@@ -56,6 +60,8 @@ export async function run(argv: string[], io: Io = {}): Promise<number> {
   const [command, ...rest] = argv;
   try {
     switch (command) {
+      case "init":
+        return init(rest);
       case "check":
         return checkMain(rest, { usage: `shikumi check ${CHECK_USAGE}`, sources });
       case "push":
@@ -176,20 +182,82 @@ function models(argv: string[], sources: Sources): number {
   return 0;
 }
 
-function skills(argv: string[]): number {
-  const [sub, ...flags] = argv;
-  if (sub !== "install" || flags.some((f) => f !== "--project" && f !== "--force"))
-    return usage("shikumi skills install [--project] [--force]");
-  const target = flags.includes("--project") ? join(process.cwd(), ".claude", "skills") : userSkillsDir();
+function init(argv: string[]): number {
+  const opts = parseInitArgs(argv);
+  if (!opts) return usage(INIT_USAGE);
+  let files: string[];
   try {
-    for (const s of installSkills({ target, version: VERSION, force: flags.includes("--force") }))
-      console.log(`${s.action} ${s.name} → ${tildify(s.dir)}`);
+    files = initModel(opts);
   } catch (e) {
-    if (!(e instanceof SkillsRefused)) throw e;
+    if (!(e instanceof InitError)) throw e;
     console.error(e.message);
     return 1;
   }
-  console.log("Restart Claude Code (or start a new session) to load them.");
+  for (const f of files) console.log(`created ${tildify(f)}`);
+  const dir = tildify(resolve(opts.dir));
+  console.log(`
+Next:
+  shikumi skills install --project ${dir}    the skills, for Claude Code (--agent for others)
+  then, in your agent: "model the <name> process"   it writes processes/ and runs the check
+  shikumi check ${dir}`);
+  return 0;
+}
+
+const SKILLS_USAGE = "shikumi skills install [--agent <name>[,<name>…] | --all] [--project [<dir>]] [--force]";
+
+/** `skills install` arguments, or a usage message. */
+export function parseSkillsArgs(
+  argv: string[],
+  cwd: string = process.cwd(),
+): { agents: Agent[]; project?: string; force: boolean } | string {
+  const [sub, ...rest] = argv;
+  if (sub !== "install") return SKILLS_USAGE;
+  let agents: Agent[] | undefined;
+  let project: string | undefined;
+  let force = false;
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === "--force") force = true;
+    else if (a === "--all" && !agents) agents = Object.keys(AGENTS) as Agent[];
+    else if (a === "--agent" && !agents && rest[i + 1] && !rest[i + 1].startsWith("--")) {
+      const names = rest[++i].split(",");
+      const parsed = names.map(parseAgent);
+      const unknown = names.filter((_, j) => !parsed[j]);
+      if (unknown.length) return `unknown agent ${unknown.join(", ")}; one of ${[...Object.keys(AGENTS), ...Object.keys(AGENT_ALIASES)].join(", ")}`;
+      agents = [...new Set(parsed as Agent[])];
+    } else if (a === "--project" && project === undefined)
+      project = rest[i + 1] && !rest[i + 1].startsWith("--") ? resolve(cwd, rest[++i]) : cwd;
+    else return SKILLS_USAGE;
+  }
+  return { agents: agents ?? ["claude"], project, force };
+}
+
+function skills(argv: string[]): number {
+  const args = parseSkillsArgs(argv);
+  if (typeof args === "string") {
+    if (args === SKILLS_USAGE) return usage(args);
+    console.error(args);
+    return 2;
+  }
+  if (args.project !== undefined && !existsSync(args.project)) {
+    console.error(`no such directory: ${tildify(args.project)}`);
+    return 1;
+  }
+  let failed = false;
+  for (const agent of args.agents) {
+    const target = skillsDir(agent, args.project);
+    try {
+      for (const s of installSkills({ target, version: VERSION, force: args.force }))
+        console.log(`${s.action} ${s.name} → ${tildify(s.dir)}`);
+    } catch (e) {
+      if (!(e instanceof SkillsRefused)) throw e;
+      console.error(`${AGENTS[agent].name}: ${e.message}`);
+      failed = true;
+    }
+  }
+  if (failed) return 1;
+  const names = args.agents.map((a) => AGENTS[a].name).join(", ");
+  console.log(`Restart ${names} (or start a new session) to load them.`);
   return 0;
 }
 

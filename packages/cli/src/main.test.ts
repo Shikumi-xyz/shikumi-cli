@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, beforeEach, test } from "node:test";
 import { makeShop } from "@shikumi-xyz/core/fixture";
-import { run, VERSION } from "./main.ts";
+import { parseSkillsArgs, run, VERSION } from "./main.ts";
 
 const KEY = "shk_" + "c".repeat(43);
 
@@ -158,4 +158,26 @@ test("skills install goes to $CLAUDE_CONFIG_DIR/skills, or ./.claude/skills with
   assert.ok(statSync(join(project, ".claude", "skills", "add-process", "SKILL.md")).isFile());
   assert.equal((await cli(["skills"])).code, 2);
   assert.equal((await cli(["skills", "install", "--everywhere"])).code, 2);
+  assert.equal((await cli(["skills", "install", "--agent", "vim"])).code, 2);
+  assert.equal((await cli(["skills", "install", "--project", join(project, "missing")])).code, 1);
+});
+
+test("skills install --project <dir> --agent puts each agent's copy in its own folder", async () => {
+  const project = mkdtempSync(join(tmpdir(), "shikumi-project-"));
+  const r = await cli(["skills", "install", "--project", project, "--agent", "claude,codex,copilot"]);
+  assert.equal(r.code, 0, r.out);
+  for (const d of [".claude/skills", ".agents/skills", ".github/skills"])
+    assert.ok(statSync(join(project, d, "add-process", "SKILL.md")).isFile(), d);
+  assert.match(r.out, /Restart Claude Code, Codex and other Agent Skills agents, GitHub Copilot/);
+});
+
+test("skills install arguments", () => {
+  assert.deepEqual(parseSkillsArgs(["install"], "/w"), { agents: ["claude"], project: undefined, force: false });
+  assert.deepEqual(parseSkillsArgs(["install", "--project"], "/w"), { agents: ["claude"], project: "/w", force: false });
+  assert.deepEqual(parseSkillsArgs(["install", "--project", "../app", "--force"], "/w/m"), { agents: ["claude"], project: "/w/app", force: true });
+  assert.deepEqual(parseSkillsArgs(["install", "--agent", "codex,agents"], "/w"), { agents: ["agents"], project: undefined, force: false });
+  assert.equal((parseSkillsArgs(["install", "--all"], "/w") as { agents: string[] }).agents.length, 5);
+  assert.match(parseSkillsArgs(["install", "--agent", "vim"]) as string, /unknown agent vim/);
+  assert.match(parseSkillsArgs(["install", "--all", "--agent", "claude"]) as string, /^shikumi skills install/);
+  assert.match(parseSkillsArgs(["install", "--agent"]) as string, /^shikumi skills install/);
 });
