@@ -11,7 +11,9 @@ from then on releases go through a tag.
 2. `pnpm install && pnpm schema && pnpm type-check && pnpm test && pnpm build && pnpm smoke`.
 3. Commit (`Release v<version>`), then `git tag v<version> && git push origin main v<version>`.
 4. `release.yml` checks the tag against the three versions, runs everything again and publishes
-   core, viewer, cli in that order with npm trusted publishing.
+   core, viewer, cli in that order with npm trusted publishing. `pnpm --filter … publish` skips
+   a version that is already on npm ("There are no new packages that should be published"), so
+   if a run fails halfway, re-running it publishes only what is missing.
 5. In the hosted service: bump `@shikumi-xyz/core` and `@shikumi-xyz/viewer` to the exact
    version, `pnpm install`, `pnpm schema`, test, commit.
 
@@ -35,8 +37,9 @@ publish is done by hand from a maintainer's machine:
    `npm view @shikumi-xyz/viewer dependencies` names `@shikumi-xyz/core: 0.1.0`.
 5. On npmjs.com, for each package: Settings → Trusted publishing → GitHub Actions,
    `Shikumi-xyz/shikumi-cli`, workflow `release.yml`. From then on, releases go through tags.
-6. Tag `v0.1.0` on the published commit (`git tag v0.1.0 && git push origin v0.1.0`). This one
-   tag's release run fails at publish (the version exists); that's expected.
+6. Tag `v0.1.0` on the published commit (`git tag v0.1.0 && git push origin v0.1.0`). Its
+   release run passes without publishing anything: the three versions are already on npm, so
+   each publish step says "There are no new packages that should be published".
 
 npm provenance statements need a public repo: add `--provenance` (or `publishConfig.provenance`)
 once the GitHub repo is public.
