@@ -1,0 +1,3 @@
+/* Everything the viewer needs: React Flow's base styles, then the viewer's own. */
+@import "@xyflow/react/dist/style.css";
+@import "./styles.css";

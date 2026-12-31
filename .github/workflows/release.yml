@@ -1,0 +1,39 @@
+name: Release
+
+# On a tag v<version> that matches all three packages: test, build, then publish core, viewer
+# and cli to npm with trusted publishing (OIDC, no stored token). Each package must be linked
+# to this workflow on npmjs.com first, and must not be "private".
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - name: The tag matches every package's version
+        run: |
+          for p in core viewer cli; do
+            v=$(node -p "require('./packages/$p/package.json').version")
+            [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "::error::packages/$p is $v, tag is $GITHUB_REF_NAME"; exit 1; }
+          done
+      - run: pnpm type-check
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm smoke
+      - run: pnpm --filter @shikumi-xyz/core publish --no-git-checks
+      - run: pnpm --filter @shikumi-xyz/viewer publish --no-git-checks
+      - run: pnpm --filter @shikumi-xyz/cli publish --no-git-checks

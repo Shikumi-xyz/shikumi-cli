@@ -1,0 +1,52 @@
+{
+  "name": "@shikumi-xyz/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Shikumi engine: the ontology (Zod), the check, the model registry and the sync client",
+  "license": "UNLICENSED",
+  "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/Shikumi-xyz/shikumi-cli.git", "directory": "packages/core" },
+  "engines": { "node": ">=20.11" },
+  "files": ["dist", "schema.json"],
+  "exports": {
+    "./schema": "./src/schema.ts",
+    "./check": "./src/check.ts",
+    "./models": "./src/models.ts",
+    "./settings": "./src/settings.ts",
+    "./issues": "./src/issues.ts",
+    "./sync/collect": "./src/sync/collect.ts",
+    "./sync/config": "./src/sync/config.ts",
+    "./sync/push": "./src/sync/push.ts",
+    "./sync/watch": "./src/sync/watch.ts",
+    "./fixture": "./src/fixture.ts",
+    "./schema.json": "./schema.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      "./schema": { "types": "./dist/schema.d.ts", "default": "./dist/schema.js" },
+      "./check": { "types": "./dist/check.d.ts", "default": "./dist/check.js" },
+      "./models": { "types": "./dist/models.d.ts", "default": "./dist/models.js" },
+      "./settings": { "types": "./dist/settings.d.ts", "default": "./dist/settings.js" },
+      "./issues": { "types": "./dist/issues.d.ts", "default": "./dist/issues.js" },
+      "./sync/collect": { "types": "./dist/sync/collect.d.ts", "default": "./dist/sync/collect.js" },
+      "./sync/config": { "types": "./dist/sync/config.d.ts", "default": "./dist/sync/config.js" },
+      "./sync/push": { "types": "./dist/sync/push.d.ts", "default": "./dist/sync/push.js" },
+      "./sync/watch": { "types": "./dist/sync/watch.d.ts", "default": "./dist/sync/watch.js" },
+      "./schema.json": "./schema.json"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../../scripts/fix-dts.mjs dist",
+    "type-check": "tsc --noEmit",
+    "test": "node --import tsx --test 'src/**/*.test.ts'"
+  },
+  "dependencies": {
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

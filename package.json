@@ -1,0 +1,21 @@
+{
+  "name": "shikumi-cli-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shikumi: model what a business does, anchored to its code. The CLI, the engine and the viewer.",
+  "type": "module",
+  "packageManager": "pnpm@10.30.1",
+  "scripts": {
+    "shikumi": "node packages/cli/bin/shikumi.js",
+    "schema": "tsx packages/core/src/gen-schema.ts",
+    "build": "pnpm -r build",
+    "type-check": "pnpm -r type-check",
+    "test": "pnpm -r --if-present test",
+    "smoke": "pnpm --filter @shikumi-xyz/cli smoke"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

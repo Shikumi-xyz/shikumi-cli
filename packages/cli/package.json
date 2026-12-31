@@ -1,0 +1,48 @@
+{
+  "name": "@shikumi-xyz/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Model what a business does, anchored to its code: check a Shikumi model, view it, and sync it to the hosted app",
+  "license": "UNLICENSED",
+  "type": "module",
+  "bin": {
+    "shikumi": "bin/shikumi.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "skills"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "build": "tsx scripts/build.ts",
+    "type-check": "tsc --noEmit && tsc -p viewer-app --noEmit",
+    "smoke": "tsx scripts/smoke.ts",
+    "dev:viewer": "vite --config viewer-app/vite.config.ts",
+    "test": "node --import tsx --test 'src/**/*.test.ts'"
+  },
+  "devDependencies": {
+    "@shikumi-xyz/core": "workspace:*",
+    "@shikumi-xyz/viewer": "workspace:*",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.6"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Shikumi-xyz/shikumi-cli.git",
+    "directory": "packages/cli"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
