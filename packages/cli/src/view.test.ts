@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { request } from "node:http";
+import { createServer, request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { makeShop } from "@shikumi-xyz/core/fixture";
-import { serveViewer, type Viewing } from "./view.ts";
+import { DEFAULT_PORT, PORT_TRIES, serveViewer, type Viewing } from "./view.ts";
 
 // A stand-in for the built app, so the test needs no build.
 const app = mkdtempSync(join(tmpdir(), "shikumi-view-app-"));
@@ -79,4 +79,29 @@ test("a model file change sends reload on /events", async () => {
     setTimeout(() => fail(new Error("no reload within 5 s")), 5000).unref();
   });
   assert.match(got, /data: reload/);
+});
+
+test("without --port, a busy port moves to the next free one", async () => {
+  // Taken already (a viewer running on this machine) is the same case: then there is nothing to block.
+  const blocker = createServer();
+  await new Promise<void>((ok) => blocker.once("error", () => ok()).listen(DEFAULT_PORT, "127.0.0.1", ok));
+  try {
+    const next = await serveViewer({ models: [{ id: "web-shop", dir: shop.model }], appDir: app });
+    try {
+      const port = Number(new URL(next.url).port);
+      assert.ok(port > DEFAULT_PORT && port < DEFAULT_PORT + PORT_TRIES, next.url);
+    } finally {
+      await next.close();
+    }
+  } finally {
+    if (blocker.listening) await new Promise<void>((ok) => blocker.close(() => ok()));
+  }
+});
+
+test("a busy --port fails with a message that says what to do", async () => {
+  const { port } = new URL(viewing.url);
+  await assert.rejects(
+    serveViewer({ models: [{ id: "web-shop", dir: shop.model }], port: Number(port), appDir: app }),
+    new RegExp(`port ${port} is in use .*--port <n>`),
+  );
 });

@@ -34,7 +34,7 @@ package. Once installed (`npm i -g @shikumi-xyz/cli`), the command is `shikumi`.
 | ----------------------------------------- | ------------------------------------------------------------------- |
 | `shikumi init [<dir>] [--repo <path>] [--ref <branch>]` | start a model of a code repo, or connect the one in `<dir>` |
 | `shikumi check <model> [--branch <slug>] [--stamp] [--json]` | validate a model against the schema and the code |
-| `shikumi view [<model>…] [--port <n>]`    | the viewer on local models, reloaded on every change                |
+| `shikumi view [<model>…] [--port <n>]`    | the viewer on local models, reloaded on every change (5188, or the next free port) |
 | `shikumi models [add <dir> \| remove <model>]` | the models registered on this machine                          |
 | `shikumi issues <model> [<number>…]`      | sync the GitHub issues the model tracks (needs `gh`)                |
 | `shikumi push <model> [--no-check]`       | upload the model to the hosted Shikumi app as its next version      |
