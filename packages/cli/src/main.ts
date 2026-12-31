@@ -31,7 +31,7 @@ Usage:
   shikumi watch <project | model dir>     push on every change whose check passes
   shikumi view [<project | model dir>…] [--port <n>]
                                           the viewer on registered models (or those named),
-                                          at http://127.0.0.1:${DEFAULT_PORT}/
+                                          at http://127.0.0.1:${DEFAULT_PORT}/ (or the next free port)
   shikumi issues ${ISSUES_USAGE}
                                           sync GitHub issues the model tracks (needs gh)
   shikumi whoami                          which org the saved key pushes to
@@ -142,7 +142,7 @@ const VIEW_USAGE = "shikumi view [<project | model dir>…] [--port <n>]";
 
 async function view(argv: string[], sources: Sources): Promise<number> {
   const names: string[] = [];
-  let port = DEFAULT_PORT;
+  let port: number | undefined; // left out: DEFAULT_PORT or the next free one
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--port") {
       port = Number(argv[++i]);

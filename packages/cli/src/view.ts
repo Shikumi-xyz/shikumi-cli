@@ -7,7 +7,7 @@
  * The files are read on each request, so a reload always shows the folders as they are.
  */
 import { existsSync, readFileSync, statSync, watch, type FSWatcher } from "node:fs";
-import { createServer, type ServerResponse } from "node:http";
+import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +15,8 @@ import type { ModelDir } from "@shikumi-xyz/core/models";
 import { collect, isModelPath } from "@shikumi-xyz/core/sync/collect";
 
 export const DEFAULT_PORT = 5188;
+/** Without --port, the ports tried from DEFAULT_PORT up when one is in use (e.g. a viewer left running). */
+export const PORT_TRIES = 20;
 const RELOAD_DEBOUNCE_MS = 150;
 
 const TYPES: Record<string, string> = {
@@ -50,6 +52,10 @@ export interface Viewing {
   close(): Promise<void>;
 }
 
+/**
+ * `port` given: that port or an error. Left out: DEFAULT_PORT, or the next free one of PORT_TRIES.
+ * Always on 127.0.0.1 (ADR-0007).
+ */
 export async function serveViewer(opts: { models: ModelDir[]; port?: number; appDir?: string }): Promise<Viewing> {
   const appDir = resolve(opts.appDir ?? viewerAppDir());
   if (!existsSync(join(appDir, "index.html")))
@@ -97,10 +103,17 @@ export async function serveViewer(opts: { models: ModelDir[]; port?: number; app
     res.end(readFileSync(file));
   });
 
-  await new Promise<void>((ok, fail) => {
-    server.once("error", fail);
-    server.listen(opts.port ?? DEFAULT_PORT, "127.0.0.1", ok);
-  });
+  const candidates =
+    opts.port !== undefined ? [opts.port] : Array.from({ length: PORT_TRIES }, (_, i) => DEFAULT_PORT + i);
+  try {
+    if (!(await listenOnFirstFree(server, candidates))) {
+      const ports = candidates.length === 1 ? `port ${candidates[0]} is` : `ports ${candidates[0]}–${candidates.at(-1)} are all`;
+      throw new Error(`${ports} in use (another shikumi view?): stop it, or pick a free port with --port <n>`);
+    }
+  } catch (e) {
+    for (const w of watchers) w.close();
+    throw e;
+  }
   const { port } = server.address() as AddressInfo;
   return {
     url: `http://127.0.0.1:${port}/`,
@@ -111,4 +124,20 @@ export async function serveViewer(opts: { models: ModelDir[]; port?: number; app
       await new Promise<void>((r) => server.close(() => r()));
     },
   };
+}
+
+/** Listen on the first of `ports` not in use; false when all are. Any other error is thrown. */
+async function listenOnFirstFree(server: Server, ports: number[]): Promise<boolean> {
+  for (const port of ports) {
+    const busy = await new Promise<boolean>((ok, fail) => {
+      const onError = (e: NodeJS.ErrnoException) => (e.code === "EADDRINUSE" ? ok(true) : fail(e));
+      server.once("error", onError);
+      server.listen(port, "127.0.0.1", () => {
+        server.off("error", onError);
+        ok(false);
+      });
+    });
+    if (!busy) return true;
+  }
+  return false;
 }
