@@ -33,5 +33,7 @@ jobs:
             || { echo "::error::The JSON Schema or a skill reference is stale: run pnpm schema and commit."; exit 1; }
       - run: pnpm type-check
       - run: pnpm test
+      - name: The demo model still matches its code
+        run: pnpm shikumi check examples/web-shop/model
       - run: pnpm build
       - run: pnpm smoke

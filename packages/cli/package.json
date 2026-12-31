@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "description": "Model what a business does, anchored to its code: check a Shikumi model, view it, and sync it to the hosted app",
   "license": "Apache-2.0",
+  "keywords": ["shikumi", "business-process", "process-model", "documentation", "code-analysis", "claude-code", "ai-agents", "cli", "agent-skills", "codex", "cursor", "living-documentation"],
+  "homepage": "https://github.com/Shikumi-xyz/shikumi-cli#readme",
+  "bugs": { "url": "https://github.com/Shikumi-xyz/shikumi-cli/issues" },
   "type": "module",
   "bin": {
     "shikumi": "bin/shikumi.js"
