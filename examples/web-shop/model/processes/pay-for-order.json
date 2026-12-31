@@ -1,0 +1,223 @@
+{
+  "id": "pay-for-order",
+  "name": "Pay for an order",
+  "domain": "payments",
+  "summary": "Checkout opens a card payment at the provider; the customer pays on its page and the provider's webhook tells the shop how it ended.",
+  "trigger": "Checkout has created the order",
+  "start": "open-payment",
+  "steps": [
+    {
+      "id": "open-payment",
+      "name": "Payment requested",
+      "kind": "start",
+      "actor": "shop-api",
+      "summary": "Checkout asks for the order total",
+      "next": "create-intent"
+    },
+    {
+      "id": "create-intent",
+      "name": "Open the payment",
+      "kind": "external",
+      "actor": "payment-provider",
+      "summary": "Creates a payment for the order total and returns its page",
+      "writes": [
+        {
+          "entity": "payment",
+          "to": "PENDING"
+        }
+      ],
+      "next": "customer-pays",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/payments/payments.ts",
+          "kind": "function",
+          "symbol": "startPayment"
+        }
+      ]
+    },
+    {
+      "id": "customer-pays",
+      "name": "Enter card details",
+      "kind": "action",
+      "actor": "customer",
+      "summary": "Pays on the provider's page",
+      "next": "wait-webhook",
+      "confidence": "inferred",
+      "details": "The page is the provider's, so nothing in our code shows this step."
+    },
+    {
+      "id": "wait-webhook",
+      "name": "Wait for the webhook",
+      "kind": "wait",
+      "actor": "payment-provider",
+      "summary": "The provider calls back with the result",
+      "rules": [
+        "webhook-once"
+      ],
+      "next": "check-result",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/api/routes.ts",
+          "kind": "endpoint",
+          "symbol": "POST /webhooks/payments",
+          "endpoint": "POST /webhooks/payments"
+        }
+      ]
+    },
+    {
+      "id": "check-result",
+      "name": "Succeeded?",
+      "kind": "decision",
+      "actor": "shop-api",
+      "summary": "Reads the event the provider sent",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/payments/payments.ts",
+          "kind": "function",
+          "symbol": "handlePaymentWebhook"
+        }
+      ],
+      "branches": [
+        {
+          "id": "succeeded",
+          "label": "succeeded",
+          "to": "mark-paid",
+          "condition": "event.type === \"payment.succeeded\""
+        },
+        {
+          "id": "failed",
+          "label": "failed",
+          "to": "mark-failed",
+          "condition": "event.type === \"payment.failed\""
+        }
+      ]
+    },
+    {
+      "id": "mark-paid",
+      "name": "Mark paid",
+      "kind": "action",
+      "actor": "shop-api",
+      "summary": "Records the payment, marks the order paid, starts fulfilment",
+      "writes": [
+        {
+          "entity": "payment",
+          "from": "PENDING",
+          "to": "SUCCEEDED"
+        },
+        {
+          "entity": "order",
+          "from": "*",
+          "to": "PAID",
+          "note": "No guard on AWAITING_PAYMENT: see the finding about late payments"
+        }
+      ],
+      "next": "paid",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/payments/payments.ts",
+          "kind": "function",
+          "symbol": "markPaid"
+        }
+      ]
+    },
+    {
+      "id": "paid",
+      "name": "Paid",
+      "kind": "end",
+      "actor": "shop-api",
+      "summary": "The money is in",
+      "returns": "payment-outcome"
+    },
+    {
+      "id": "mark-failed",
+      "name": "Mark failed",
+      "kind": "action",
+      "actor": "shop-api",
+      "summary": "Fails the payment and the order, and releases the stock",
+      "rules": [
+        "reserve-before-pay"
+      ],
+      "writes": [
+        {
+          "entity": "payment",
+          "from": "PENDING",
+          "to": "FAILED"
+        },
+        {
+          "entity": "order",
+          "from": "AWAITING_PAYMENT",
+          "to": "PAYMENT_FAILED"
+        },
+        {
+          "entity": "stock",
+          "fields": [
+            "reserved"
+          ]
+        }
+      ],
+      "next": "failed",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/payments/payments.ts",
+          "kind": "function",
+          "symbol": "markPaymentFailed"
+        },
+        {
+          "path": "examples/web-shop/shop/src/inventory/stock.ts",
+          "kind": "function",
+          "symbol": "releaseStock"
+        }
+      ]
+    },
+    {
+      "id": "failed",
+      "name": "Declined",
+      "kind": "end",
+      "actor": "shop-api",
+      "summary": "No money taken",
+      "returns": "payment-outcome"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "card-accepted",
+      "name": "Card accepted",
+      "summary": "The provider confirms the payment.",
+      "outcome": "success",
+      "path": [
+        "open-payment",
+        "create-intent",
+        "customer-pays",
+        "wait-webhook",
+        "check-result",
+        "mark-paid",
+        "paid"
+      ]
+    },
+    {
+      "id": "card-declined",
+      "name": "Card declined",
+      "summary": "The provider declines the card.",
+      "outcome": "failure",
+      "path": [
+        "open-payment",
+        "create-intent",
+        "customer-pays",
+        "wait-webhook",
+        "check-result",
+        "mark-failed",
+        "failed"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "abandoned-page",
+      "text": "What happens when the customer closes the provider's page without paying? Nothing tells the shop until the expiry job cancels the order.",
+      "about": [
+        "customer-pays",
+        "payment-timeout"
+      ]
+    }
+  ]
+}

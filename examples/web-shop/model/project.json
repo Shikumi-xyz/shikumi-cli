@@ -1,0 +1,17 @@
+{
+  "id": "web-shop",
+  "name": "Web shop (demo)",
+  "summary": "A made-up web shop that sells products online: checkout, card payments through a provider, shipping and returns.",
+  "repo": {
+    "path": "../../..",
+    "ref": "HEAD",
+    "verifiedAt": "4b73f4517cc3b19fb9f48499b6bbfceb875d0f96"
+  },
+  "glossary": "examples/web-shop/shop/docs/glossary.md",
+  "processes": [
+    "checkout",
+    "pay-for-order",
+    "fulfil-order",
+    "return-and-refund"
+  ]
+}

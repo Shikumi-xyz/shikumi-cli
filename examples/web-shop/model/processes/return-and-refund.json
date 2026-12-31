@@ -1,0 +1,363 @@
+{
+  "id": "return-and-refund",
+  "name": "Return and refund",
+  "domain": "after-sales",
+  "summary": "A customer sends a delivered order back within 30 days; small returns are approved at once, large ones by support, and the card is refunded when the parcel arrives.",
+  "trigger": "The customer asks to return a delivered order",
+  "start": "ask",
+  "steps": [
+    {
+      "id": "ask",
+      "name": "Ask for a return",
+      "kind": "start",
+      "actor": "customer",
+      "summary": "Gives a reason on the order page",
+      "next": "check-window",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/api/routes.ts",
+          "kind": "endpoint",
+          "symbol": "POST /orders/:id/returns",
+          "endpoint": "POST /orders/:id/returns"
+        }
+      ]
+    },
+    {
+      "id": "check-window",
+      "name": "Within 30 days?",
+      "kind": "decision",
+      "actor": "shop-api",
+      "summary": "Compares today with the delivery date",
+      "rules": [
+        "return-window"
+      ],
+      "reads": [
+        {
+          "entity": "order"
+        }
+      ],
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/returns/returns.ts",
+          "kind": "function",
+          "symbol": "withinReturnWindow"
+        }
+      ],
+      "branches": [
+        {
+          "id": "in-window",
+          "label": "within 30 days",
+          "to": "create-return",
+          "condition": "withinReturnWindow(order.deliveredAt)"
+        },
+        {
+          "id": "too-late",
+          "label": "too late",
+          "to": "refuse-late",
+          "condition": "!withinReturnWindow(order.deliveredAt)"
+        }
+      ]
+    },
+    {
+      "id": "refuse-late",
+      "name": "Refuse: too late",
+      "kind": "error",
+      "actor": "storefront",
+      "summary": "Says the return window has closed",
+      "next": "no-return",
+      "confidence": "inferred"
+    },
+    {
+      "id": "no-return",
+      "name": "No return",
+      "kind": "end",
+      "actor": "customer",
+      "summary": "The customer keeps the order"
+    },
+    {
+      "id": "create-return",
+      "name": "Record the return",
+      "kind": "action",
+      "actor": "shop-api",
+      "summary": "Stores the request for the whole order",
+      "writes": [
+        {
+          "entity": "return",
+          "to": "REQUESTED"
+        }
+      ],
+      "next": "under-limit",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/returns/returns.ts",
+          "kind": "function",
+          "symbol": "requestReturn"
+        }
+      ]
+    },
+    {
+      "id": "under-limit",
+      "name": "Small enough to approve?",
+      "kind": "decision",
+      "actor": "shop-api",
+      "summary": "Compares the amount with the auto-approve limit",
+      "gates": [
+        "refund-auto-approve"
+      ],
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/returns/returns.ts",
+          "kind": "function",
+          "symbol": "requestReturn"
+        }
+      ],
+      "branches": [
+        {
+          "id": "small",
+          "label": "up to the limit",
+          "to": "approve",
+          "condition": "ret.amountCents <= config.REFUND_AUTO_APPROVE_LIMIT",
+          "anchors": [
+            {
+              "path": "examples/web-shop/shop/src/returns/returns.ts",
+              "kind": "config",
+              "symbol": "REFUND_AUTO_APPROVE_LIMIT"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "label": "over the limit",
+          "to": "review",
+          "condition": "otherwise"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "name": "Support reviews",
+      "kind": "decision",
+      "actor": "support",
+      "summary": "A person looks at the request and the order",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/api/routes.ts",
+          "kind": "endpoint",
+          "symbol": "POST /admin/returns/:id/approve",
+          "endpoint": "POST /admin/returns/:id/approve"
+        },
+        {
+          "path": "examples/web-shop/shop/src/api/routes.ts",
+          "kind": "endpoint",
+          "symbol": "POST /admin/returns/:id/reject",
+          "endpoint": "POST /admin/returns/:id/reject"
+        }
+      ],
+      "branches": [
+        {
+          "id": "accept",
+          "label": "accept",
+          "to": "approve"
+        },
+        {
+          "id": "reject",
+          "label": "reject",
+          "to": "reject"
+        }
+      ]
+    },
+    {
+      "id": "reject",
+      "name": "Reject",
+      "kind": "action",
+      "actor": "support",
+      "summary": "Tells the customer why",
+      "writes": [
+        {
+          "entity": "return",
+          "from": "REQUESTED",
+          "to": "REJECTED"
+        }
+      ],
+      "next": "rejected",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/returns/returns.ts",
+          "kind": "function",
+          "symbol": "rejectReturn"
+        }
+      ]
+    },
+    {
+      "id": "rejected",
+      "name": "Rejected",
+      "kind": "end",
+      "actor": "customer",
+      "summary": "No refund"
+    },
+    {
+      "id": "approve",
+      "name": "Approve",
+      "kind": "action",
+      "actor": "shop-api",
+      "summary": "Emails the customer a return label",
+      "writes": [
+        {
+          "entity": "return",
+          "from": "REQUESTED",
+          "to": "APPROVED"
+        }
+      ],
+      "next": "send-back",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/returns/returns.ts",
+          "kind": "function",
+          "symbol": "approveReturn"
+        }
+      ]
+    },
+    {
+      "id": "send-back",
+      "name": "Send it back",
+      "kind": "wait",
+      "actor": "customer",
+      "summary": "Posts the parcel with the label",
+      "next": "receive"
+    },
+    {
+      "id": "receive",
+      "name": "Receive the parcel",
+      "kind": "action",
+      "actor": "warehouse",
+      "summary": "Checks in the returned items",
+      "writes": [
+        {
+          "entity": "return",
+          "from": "APPROVED",
+          "to": "RECEIVED"
+        }
+      ],
+      "next": "refund",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/returns/returns.ts",
+          "kind": "function",
+          "symbol": "receiveReturn"
+        },
+        {
+          "path": "examples/web-shop/shop/src/api/routes.ts",
+          "kind": "endpoint",
+          "symbol": "POST /admin/returns/:id/received",
+          "endpoint": "POST /admin/returns/:id/received"
+        }
+      ]
+    },
+    {
+      "id": "refund",
+      "name": "Refund the card",
+      "kind": "external",
+      "actor": "payment-provider",
+      "summary": "Pays the amount back to the card the order was paid with",
+      "rules": [
+        "refund-to-card"
+      ],
+      "writes": [
+        {
+          "entity": "payment",
+          "from": "SUCCEEDED",
+          "to": "REFUNDED"
+        },
+        {
+          "entity": "return",
+          "from": "RECEIVED",
+          "to": "REFUNDED"
+        },
+        {
+          "entity": "order",
+          "from": "DELIVERED",
+          "to": "REFUNDED"
+        }
+      ],
+      "next": "refunded",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/returns/returns.ts",
+          "kind": "function",
+          "symbol": "refundOrder"
+        }
+      ]
+    },
+    {
+      "id": "refunded",
+      "name": "Refunded",
+      "kind": "end",
+      "actor": "customer",
+      "summary": "The money is back on the card"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "small-return",
+      "name": "Small return",
+      "summary": "Under the limit: approved at once, refunded on arrival.",
+      "outcome": "success",
+      "path": [
+        "ask",
+        "check-window",
+        "create-return",
+        "under-limit",
+        "approve",
+        "send-back",
+        "receive",
+        "refund",
+        "refunded"
+      ]
+    },
+    {
+      "id": "large-return-accepted",
+      "name": "Large return, accepted",
+      "summary": "Over the limit; support accepts it.",
+      "outcome": "success",
+      "path": [
+        "ask",
+        "check-window",
+        "create-return",
+        "under-limit",
+        "review",
+        "approve",
+        "send-back",
+        "receive",
+        "refund",
+        "refunded"
+      ]
+    },
+    {
+      "id": "large-return-rejected",
+      "name": "Large return, rejected",
+      "summary": "Over the limit; support rejects it.",
+      "outcome": "failure",
+      "path": [
+        "ask",
+        "check-window",
+        "create-return",
+        "under-limit",
+        "review",
+        "reject",
+        "rejected"
+      ]
+    },
+    {
+      "id": "too-late",
+      "name": "Too late",
+      "summary": "Asked more than 30 days after delivery.",
+      "outcome": "failure",
+      "path": [
+        "ask",
+        "check-window",
+        "refuse-late",
+        "no-return"
+      ]
+    }
+  ]
+}

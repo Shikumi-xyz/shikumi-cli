@@ -1,8 +1,14 @@
 # @shikumi-xyz/viewer
 
-The Shikumi model viewer, as React components: what `shikumi view` serves and what the hosted app
-shows. React Flow, laid out with elkjs; every model file is parsed through the Zod ontology of
-`@shikumi-xyz/core`, so it sees the same defaults as the check.
+The model viewer of [Shikumi](https://github.com/Shikumi-xyz/shikumi-cli), as React components.
+It's what `shikumi view` serves locally and what the hosted app shows: processes as flowcharts,
+entities as state machines, concepts, findings and the catalogue of a model.
+
+![A process in the viewer: one lane per actor, a scenario highlighted, and the selected step's gate, entity write and code](https://raw.githubusercontent.com/Shikumi-xyz/shikumi-cli/main/docs/images/viewer-process.png)
+
+```bash
+npm i @shikumi-xyz/viewer react react-dom
+```
 
 ```tsx
 import { App, setModelFiles } from "@shikumi-xyz/viewer";
@@ -12,7 +18,9 @@ setModelFiles(files); // { "<project id>/<path in the model>": parsed JSON, … 
 root.render(<App key={version} />); // a new key after new files
 ```
 
-React 19 is a peer dependency.
+It draws with React Flow, laid out with elkjs. Every model file is parsed through the Zod
+ontology of [`@shikumi-xyz/core`](https://www.npmjs.com/package/@shikumi-xyz/core), so the
+viewer sees the same defaults as the check. React 19 is a peer dependency.
 
 ## What it shows
 

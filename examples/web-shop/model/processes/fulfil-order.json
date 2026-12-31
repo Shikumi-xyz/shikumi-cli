@@ -1,0 +1,209 @@
+{
+  "id": "fulfil-order",
+  "name": "Fulfil an order",
+  "domain": "fulfilment",
+  "summary": "A paid order is picked and packed, booked with the standard or express carrier, and tracked until it is delivered.",
+  "trigger": "A payment succeeds",
+  "start": "order-paid",
+  "steps": [
+    {
+      "id": "order-paid",
+      "name": "Order paid",
+      "kind": "start",
+      "actor": "shop-api",
+      "summary": "Goes on the warehouse's pick list",
+      "next": "pick-and-pack",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/fulfilment/fulfil.ts",
+          "kind": "function",
+          "symbol": "startFulfilment"
+        }
+      ]
+    },
+    {
+      "id": "pick-and-pack",
+      "name": "Pick and pack",
+      "kind": "action",
+      "actor": "warehouse",
+      "summary": "Picks the items and packs the parcels",
+      "next": "choose-carrier",
+      "confidence": "inferred",
+      "details": "Done in the warehouse's own system; the shop only sees the parcel count when the order is shipped."
+    },
+    {
+      "id": "choose-carrier",
+      "name": "Express?",
+      "kind": "decision",
+      "actor": "shop-api",
+      "summary": "Picks the carrier for the order",
+      "gates": [
+        "express-shipping"
+      ],
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/fulfilment/fulfil.ts",
+          "kind": "function",
+          "symbol": "chooseCarrier"
+        }
+      ],
+      "branches": [
+        {
+          "id": "express",
+          "label": "express",
+          "to": "book-express",
+          "condition": "order.express && config.EXPRESS_SHIPPING"
+        },
+        {
+          "id": "standard",
+          "label": "standard",
+          "to": "book-standard",
+          "condition": "otherwise"
+        }
+      ]
+    },
+    {
+      "id": "book-express",
+      "name": "Book express",
+      "kind": "external",
+      "actor": "carrier",
+      "summary": "Books next-day delivery",
+      "next": "mark-shipped",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/fulfilment/carriers.ts",
+          "kind": "function",
+          "symbol": "expressCarrier"
+        }
+      ]
+    },
+    {
+      "id": "book-standard",
+      "name": "Book standard",
+      "kind": "external",
+      "actor": "carrier",
+      "summary": "Books standard delivery",
+      "next": "mark-shipped",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/fulfilment/carriers.ts",
+          "kind": "function",
+          "symbol": "standardCarrier"
+        }
+      ]
+    },
+    {
+      "id": "mark-shipped",
+      "name": "Mark shipped",
+      "kind": "action",
+      "actor": "shop-api",
+      "summary": "Records the tracking number and emails it to the customer",
+      "writes": [
+        {
+          "entity": "order",
+          "from": "PAID",
+          "to": "SHIPPED",
+          "fields": [
+            "tracking_number"
+          ]
+        }
+      ],
+      "next": "in-transit",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/fulfilment/fulfil.ts",
+          "kind": "function",
+          "symbol": "shipOrder"
+        },
+        {
+          "path": "examples/web-shop/shop/src/api/routes.ts",
+          "kind": "endpoint",
+          "symbol": "POST /admin/orders/:id/ship",
+          "endpoint": "POST /admin/orders/:id/ship"
+        }
+      ]
+    },
+    {
+      "id": "in-transit",
+      "name": "In transit",
+      "kind": "wait",
+      "actor": "carrier",
+      "summary": "Waits for the tracking feed to report the delivery",
+      "next": "mark-delivered",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/api/routes.ts",
+          "kind": "endpoint",
+          "symbol": "POST /webhooks/tracking",
+          "endpoint": "POST /webhooks/tracking"
+        }
+      ]
+    },
+    {
+      "id": "mark-delivered",
+      "name": "Mark delivered",
+      "kind": "action",
+      "actor": "shop-api",
+      "summary": "Records the delivery; the return window starts",
+      "writes": [
+        {
+          "entity": "order",
+          "from": "SHIPPED",
+          "to": "DELIVERED",
+          "fields": [
+            "delivered_at"
+          ]
+        }
+      ],
+      "next": "delivered",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/fulfilment/fulfil.ts",
+          "kind": "function",
+          "symbol": "markDelivered"
+        }
+      ]
+    },
+    {
+      "id": "delivered",
+      "name": "Delivered",
+      "kind": "end",
+      "actor": "customer",
+      "summary": "The customer has the parcel"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "standard-delivery",
+      "name": "Standard delivery",
+      "summary": "The usual way.",
+      "outcome": "success",
+      "path": [
+        "order-paid",
+        "pick-and-pack",
+        "choose-carrier",
+        "book-standard",
+        "mark-shipped",
+        "in-transit",
+        "mark-delivered",
+        "delivered"
+      ]
+    },
+    {
+      "id": "express-delivery",
+      "name": "Express delivery",
+      "summary": "The customer chose express and the switch is on.",
+      "outcome": "success",
+      "path": [
+        "order-paid",
+        "pick-and-pack",
+        "choose-carrier",
+        "book-express",
+        "mark-shipped",
+        "in-transit",
+        "mark-delivered",
+        "delivered"
+      ]
+    }
+  ]
+}

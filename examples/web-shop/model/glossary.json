@@ -1,0 +1,38 @@
+{
+  "sha": "4b73f4517cc3b19fb9f48499b6bbfceb875d0f96",
+  "path": "examples/web-shop/shop/docs/glossary.md",
+  "terms": {
+    "Customer": {
+      "section": "Glossary",
+      "definition": "someone with an account who buys from the shop."
+    },
+    "Order": {
+      "section": "Glossary",
+      "definition": "a customer's promise to buy the lines of a cart at the prices shown, and the shop's promise to deliver them once paid."
+    },
+    "Payment": {
+      "section": "Glossary",
+      "definition": "the money for one order, taken by card through the payment provider."
+    },
+    "Product": {
+      "section": "Glossary",
+      "definition": "something the shop sells, by its SKU, at a price."
+    },
+    "Refund": {
+      "section": "Glossary",
+      "definition": "the money of a return paid back to the card the order was paid with."
+    },
+    "Return": {
+      "section": "Glossary",
+      "definition": "a customer sending back a delivered order, asked for within the return window."
+    },
+    "Return window": {
+      "section": "Glossary",
+      "definition": "the 30 days after delivery in which a customer may ask for a return."
+    },
+    "Stock": {
+      "section": "Glossary",
+      "definition": "how many of a product the warehouse holds, and how many of those are reserved for orders not yet paid."
+    }
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "domains": [
+    {
+      "id": "sales",
+      "name": "Sales",
+      "summary": "Carts, checkout and orders"
+    },
+    {
+      "id": "payments",
+      "name": "Payments",
+      "summary": "Taking and refunding card payments through the provider"
+    },
+    {
+      "id": "fulfilment",
+      "name": "Fulfilment",
+      "summary": "Picking, packing and delivering paid orders"
+    },
+    {
+      "id": "after-sales",
+      "name": "After-sales",
+      "summary": "Returns and refunds"
+    }
+  ],
+  "actors": [
+    {
+      "id": "customer",
+      "name": "Customer",
+      "kind": "person",
+      "summary": "Buys from the shop"
+    },
+    {
+      "id": "storefront",
+      "name": "Storefront",
+      "kind": "frontend",
+      "summary": "The shop's website"
+    },
+    {
+      "id": "shop-api",
+      "name": "Shop API",
+      "kind": "service",
+      "summary": "The shop's backend",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/api/routes.ts",
+          "kind": "file",
+          "symbol": "routes"
+        }
+      ]
+    },
+    {
+      "id": "payment-provider",
+      "name": "Payment provider",
+      "kind": "external",
+      "summary": "Hosts the card payment page and calls our webhook",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/payments/provider.ts",
+          "kind": "file",
+          "symbol": "PaymentProvider"
+        }
+      ]
+    },
+    {
+      "id": "warehouse",
+      "name": "Warehouse staff",
+      "kind": "person",
+      "summary": "Pick, pack and receive returns"
+    },
+    {
+      "id": "support",
+      "name": "Support staff",
+      "kind": "person",
+      "summary": "Review large returns"
+    },
+    {
+      "id": "carrier",
+      "name": "Carrier",
+      "kind": "external",
+      "summary": "Delivers the parcels",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/fulfilment/carriers.ts",
+          "kind": "file",
+          "symbol": "Carrier"
+        }
+      ]
+    },
+    {
+      "id": "expiry-job",
+      "name": "Expiry job",
+      "kind": "job",
+      "summary": "Runs every 5 minutes",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/jobs/expire-unpaid-orders.ts",
+          "kind": "job",
+          "symbol": "expireUnpaidOrders"
+        }
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "express-shipping",
+      "name": "EXPRESS_SHIPPING",
+      "kind": "env",
+      "owner": "shop-api",
+      "effect": "On: checkout offers next-day delivery and fulfilment books the express carrier. Off: every order goes standard, even one placed with express.",
+      "risk": "ux",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/config.ts",
+          "kind": "config",
+          "symbol": "EXPRESS_SHIPPING"
+        }
+      ]
+    },
+    {
+      "id": "refund-auto-approve",
+      "name": "REFUND_AUTO_APPROVE_LIMIT",
+      "kind": "env",
+      "owner": "shop-api",
+      "effect": "Returns worth up to this amount (in cents, default 5000) are approved at once; larger ones wait for support staff.",
+      "risk": "money",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/config.ts",
+          "kind": "config",
+          "symbol": "REFUND_AUTO_APPROVE_LIMIT"
+        }
+      ]
+    },
+    {
+      "id": "payment-timeout",
+      "name": "PAYMENT_TIMEOUT_MINUTES",
+      "kind": "env",
+      "owner": "shop-api",
+      "effect": "How long an order may wait for its payment (default 30 minutes) before the expiry job cancels it and frees its stock.",
+      "risk": "money",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/config.ts",
+          "kind": "config",
+          "symbol": "PAYMENT_TIMEOUT_MINUTES"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "reserve-before-pay",
+      "name": "Reserve before paying",
+      "statement": "Stock is reserved when the order is placed, before the payment starts, and released if it is never paid.",
+      "why": "Paying can take minutes; without a reservation two customers could pay for the last item.",
+      "sources": [
+        "adr-0001"
+      ],
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/inventory/stock.ts",
+          "kind": "function",
+          "symbol": "reserveStock"
+        }
+      ]
+    },
+    {
+      "id": "webhook-once",
+      "name": "A payment result counts once",
+      "statement": "The provider may call the webhook several times for one payment; only the first call changes anything.",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/payments/payments.ts",
+          "kind": "function",
+          "symbol": "handlePaymentWebhook"
+        }
+      ]
+    },
+    {
+      "id": "return-window",
+      "name": "30-day return window",
+      "statement": "A return can be asked for up to 30 days after delivery.",
+      "sources": [
+        "glossary"
+      ],
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/returns/returns.ts",
+          "kind": "function",
+          "symbol": "withinReturnWindow"
+        }
+      ]
+    },
+    {
+      "id": "refund-to-card",
+      "name": "Refund to the card that paid",
+      "statement": "A refund goes back through the provider to the payment the order was paid with, never as credit.",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/returns/returns.ts",
+          "kind": "function",
+          "symbol": "refundOrder"
+        }
+      ],
+      "confidence": "inferred"
+    }
+  ],
+  "sources": [
+    {
+      "id": "adr-0001",
+      "kind": "adr",
+      "title": "ADR-0001: Reserve stock when the order is placed",
+      "ref": "examples/web-shop/shop/docs/adr/0001-reserve-stock-at-checkout.md"
+    },
+    {
+      "id": "glossary",
+      "kind": "doc",
+      "title": "The shop's glossary",
+      "ref": "examples/web-shop/shop/docs/glossary.md"
+    }
+  ]
+}

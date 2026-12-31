@@ -1,0 +1,59 @@
+{
+  "findings": [
+    {
+      "id": "late-payment-on-cancelled-order",
+      "title": "A late payment revives a cancelled order",
+      "statement": "If the webhook arrives after the expiry job has cancelled the order, `markPaid` still sets the order to PAID: it isn't guarded on AWAITING_PAYMENT. The stock was already released, so the shop may ship items it no longer holds, or keep money for an order it then can't fill. CANCELLED → PAID is not a move of the order's lifecycle.",
+      "kind": "contradiction",
+      "risk": "money",
+      "about": [
+        "step:pay-for-order/mark-paid",
+        "move:order/AWAITING_PAYMENT→CANCELLED",
+        "rule:reserve-before-pay",
+        "gate:payment-timeout",
+        "concept:order"
+      ],
+      "evidence": [
+        {
+          "path": "examples/web-shop/shop/src/payments/payments.ts",
+          "kind": "function",
+          "symbol": "markPaid"
+        },
+        {
+          "path": "examples/web-shop/shop/src/jobs/expire-unpaid-orders.ts",
+          "kind": "job",
+          "symbol": "expireUnpaidOrders"
+        }
+      ],
+      "sources": [
+        "adr-0001"
+      ],
+      "foundOn": "2026-12-31",
+      "foundBy": "modelling the payment flow",
+      "next": "Guard the order update on AWAITING_PAYMENT, and refund a payment that arrives for a cancelled order."
+    },
+    {
+      "id": "whole-order-refunds-only",
+      "title": "A return always refunds the whole order",
+      "statement": "`requestReturn` takes the order total as the return's amount, so a customer can't send back one item of several. The glossary's Return says nothing either way.",
+      "kind": "gap",
+      "risk": "money",
+      "status": "investigating",
+      "about": [
+        "step:return-and-refund/create-return",
+        "concept:refund",
+        "glossary:Return"
+      ],
+      "evidence": [
+        {
+          "path": "examples/web-shop/shop/src/returns/returns.ts",
+          "kind": "function",
+          "symbol": "requestReturn"
+        }
+      ],
+      "foundOn": "2026-12-31",
+      "foundBy": "modelling returns",
+      "next": "Ask support how partial returns are handled today."
+    }
+  ]
+}
