@@ -1,0 +1,261 @@
+{
+  "concepts": [
+    {
+      "id": "customer",
+      "term": "Customer",
+      "kind": "party",
+      "summary": "Someone with an account who buys",
+      "relations": [
+        {
+          "verb": "places",
+          "to": "order",
+          "cardinality": "0..n"
+        }
+      ],
+      "realisedBy": [
+        {
+          "entity": "customer"
+        }
+      ]
+    },
+    {
+      "id": "product",
+      "term": "Product",
+      "kind": "offering",
+      "summary": "Something for sale, by SKU, at a price",
+      "relations": [
+        {
+          "verb": "is held as",
+          "to": "stock"
+        }
+      ],
+      "realisedBy": [
+        {
+          "entity": "product"
+        }
+      ]
+    },
+    {
+      "id": "stock",
+      "term": "Stock",
+      "kind": "control",
+      "summary": "Items on hand, some reserved for unpaid orders",
+      "realisedBy": [
+        {
+          "entity": "stock"
+        }
+      ]
+    },
+    {
+      "id": "order",
+      "term": "Order",
+      "kind": "commitment",
+      "summary": "A customer's promise to buy, and the shop's to deliver once paid",
+      "relations": [
+        {
+          "verb": "contains",
+          "to": "product",
+          "cardinality": "1..n"
+        },
+        {
+          "verb": "is paid by",
+          "to": "payment",
+          "cardinality": "0..n"
+        },
+        {
+          "verb": "reserves",
+          "to": "stock",
+          "cardinality": "1..n",
+          "when": "until paid or cancelled"
+        },
+        {
+          "verb": "may come back as",
+          "to": "return",
+          "cardinality": "0..1"
+        }
+      ],
+      "lifecycle": {
+        "entity": "order",
+        "initial": [
+          "AWAITING_PAYMENT"
+        ],
+        "transitions": [
+          {
+            "from": "AWAITING_PAYMENT",
+            "to": "PAID",
+            "summary": "the card payment succeeds"
+          },
+          {
+            "from": "AWAITING_PAYMENT",
+            "to": "PAYMENT_FAILED",
+            "summary": "the card is declined"
+          },
+          {
+            "from": "AWAITING_PAYMENT",
+            "to": "CANCELLED",
+            "summary": "unpaid after the timeout"
+          },
+          {
+            "from": "PAID",
+            "to": "SHIPPED",
+            "summary": "booked with a carrier"
+          },
+          {
+            "from": "SHIPPED",
+            "to": "DELIVERED",
+            "summary": "the carrier delivers it"
+          },
+          {
+            "from": "DELIVERED",
+            "to": "REFUNDED",
+            "summary": "returned and paid back"
+          }
+        ],
+        "anchors": [
+          {
+            "path": "examples/web-shop/shop/src/db.ts",
+            "kind": "config",
+            "symbol": "OrderStatus"
+          }
+        ]
+      },
+      "realisedBy": [
+        {
+          "entity": "order"
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "term": "Payment",
+      "kind": "money",
+      "summary": "The money for one order, by card through the provider",
+      "relations": [
+        {
+          "verb": "pays for",
+          "to": "order"
+        }
+      ],
+      "lifecycle": {
+        "entity": "payment",
+        "initial": [
+          "PENDING"
+        ],
+        "transitions": [
+          {
+            "from": "PENDING",
+            "to": "SUCCEEDED"
+          },
+          {
+            "from": "PENDING",
+            "to": "FAILED"
+          },
+          {
+            "from": "SUCCEEDED",
+            "to": "REFUNDED"
+          }
+        ],
+        "anchors": [
+          {
+            "path": "examples/web-shop/shop/src/db.ts",
+            "kind": "config",
+            "symbol": "PaymentStatus"
+          }
+        ]
+      },
+      "realisedBy": [
+        {
+          "entity": "payment"
+        }
+      ]
+    },
+    {
+      "id": "return",
+      "term": "Return",
+      "kind": "commitment",
+      "summary": "Sending a delivered order back",
+      "relations": [
+        {
+          "verb": "is for",
+          "to": "order"
+        },
+        {
+          "verb": "is settled by",
+          "to": "refund",
+          "cardinality": "0..1"
+        },
+        {
+          "verb": "is allowed by",
+          "to": "return-window"
+        }
+      ],
+      "lifecycle": {
+        "entity": "return",
+        "initial": [
+          "REQUESTED"
+        ],
+        "transitions": [
+          {
+            "from": "REQUESTED",
+            "to": "APPROVED"
+          },
+          {
+            "from": "REQUESTED",
+            "to": "REJECTED"
+          },
+          {
+            "from": "APPROVED",
+            "to": "RECEIVED"
+          },
+          {
+            "from": "RECEIVED",
+            "to": "REFUNDED"
+          }
+        ],
+        "anchors": [
+          {
+            "path": "examples/web-shop/shop/src/db.ts",
+            "kind": "config",
+            "symbol": "ReturnStatus"
+          }
+        ]
+      },
+      "realisedBy": [
+        {
+          "entity": "return"
+        }
+      ]
+    },
+    {
+      "id": "refund",
+      "term": "Refund",
+      "kind": "money",
+      "summary": "A return's money, paid back to the card",
+      "relations": [
+        {
+          "verb": "pays back",
+          "to": "payment"
+        }
+      ],
+      "realisedBy": [
+        {
+          "entity": "payment",
+          "note": "the payment's REFUNDED state"
+        }
+      ]
+    },
+    {
+      "id": "return-window",
+      "term": "Return window",
+      "kind": "control",
+      "summary": "30 days after delivery",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/config.ts",
+          "kind": "config",
+          "symbol": "RETURN_WINDOW_DAYS"
+        }
+      ]
+    }
+  ]
+}

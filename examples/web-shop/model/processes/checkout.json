@@ -1,0 +1,265 @@
+{
+  "id": "checkout",
+  "name": "Check out",
+  "domain": "sales",
+  "summary": "A customer turns a cart into a paid order: the cart is checked, the stock reserved, the order created and the card charged.",
+  "trigger": "The customer presses Place order in the cart",
+  "start": "place-order",
+  "steps": [
+    {
+      "id": "place-order",
+      "name": "Place order",
+      "kind": "start",
+      "actor": "customer",
+      "summary": "Presses Place order in the cart",
+      "next": "validate-cart",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/api/routes.ts",
+          "kind": "endpoint",
+          "symbol": "POST /orders",
+          "endpoint": "POST /orders"
+        }
+      ]
+    },
+    {
+      "id": "validate-cart",
+      "name": "Can the cart be bought?",
+      "kind": "decision",
+      "actor": "shop-api",
+      "summary": "Checks that the cart isn't empty and every item is in stock",
+      "reads": [
+        {
+          "entity": "stock"
+        }
+      ],
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/checkout/cart.ts",
+          "kind": "function",
+          "symbol": "validateCart"
+        }
+      ],
+      "branches": [
+        {
+          "id": "cart-ok",
+          "label": "cart is fine",
+          "to": "reserve-stock",
+          "condition": "problems.length === 0"
+        },
+        {
+          "id": "cart-problem",
+          "label": "empty or out of stock",
+          "to": "show-problems",
+          "condition": "problems.length > 0"
+        }
+      ]
+    },
+    {
+      "id": "show-problems",
+      "name": "Show what's wrong",
+      "kind": "error",
+      "actor": "storefront",
+      "summary": "Lists the items that are out of stock",
+      "next": "nothing-ordered",
+      "confidence": "inferred",
+      "details": "The API returns the problems; the storefront code isn't in this repo, so how they are shown is inferred."
+    },
+    {
+      "id": "nothing-ordered",
+      "name": "Nothing ordered",
+      "kind": "end",
+      "actor": "customer",
+      "summary": "The cart stays as it was"
+    },
+    {
+      "id": "reserve-stock",
+      "name": "Reserve the stock",
+      "kind": "action",
+      "actor": "shop-api",
+      "summary": "Holds every item of the cart for this order",
+      "rules": [
+        "reserve-before-pay"
+      ],
+      "writes": [
+        {
+          "entity": "stock",
+          "fields": [
+            "reserved"
+          ]
+        }
+      ],
+      "next": "create-order",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/inventory/stock.ts",
+          "kind": "function",
+          "symbol": "reserveStock"
+        }
+      ],
+      "details": "Checked again here, because stock can sell out between the cart check and this step: `reserveStock` throws `OutOfStock`."
+    },
+    {
+      "id": "create-order",
+      "name": "Create the order",
+      "kind": "action",
+      "actor": "shop-api",
+      "summary": "Stores the order, awaiting its payment",
+      "gates": [
+        "express-shipping"
+      ],
+      "writes": [
+        {
+          "entity": "order",
+          "to": "AWAITING_PAYMENT"
+        }
+      ],
+      "next": "take-payment",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/checkout/place-order.ts",
+          "kind": "function",
+          "symbol": "createOrder"
+        }
+      ],
+      "details": "Express delivery is kept only while `EXPRESS_SHIPPING` is on; otherwise the order is created as standard."
+    },
+    {
+      "id": "take-payment",
+      "name": "Pay by card",
+      "kind": "action",
+      "actor": "customer",
+      "summary": "Pays on the payment provider's page",
+      "subprocess": "pay-for-order",
+      "next": "payment-outcome",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/payments/payments.ts",
+          "kind": "function",
+          "symbol": "startPayment"
+        }
+      ]
+    },
+    {
+      "id": "payment-outcome",
+      "name": "Did the payment go through?",
+      "kind": "decision",
+      "actor": "shop-api",
+      "summary": "Decided by the provider's webhook",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/payments/payments.ts",
+          "kind": "function",
+          "symbol": "handlePaymentWebhook"
+        }
+      ],
+      "branches": [
+        {
+          "id": "paid",
+          "label": "paid",
+          "to": "confirm",
+          "condition": "event.type === \"payment.succeeded\""
+        },
+        {
+          "id": "declined",
+          "label": "declined",
+          "to": "payment-failed",
+          "condition": "event.type === \"payment.failed\""
+        }
+      ]
+    },
+    {
+      "id": "confirm",
+      "name": "Confirm by email",
+      "kind": "action",
+      "actor": "shop-api",
+      "summary": "Emails the order confirmation and hands the order to the warehouse",
+      "next": "placed",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/src/checkout/place-order.ts",
+          "kind": "function",
+          "symbol": "sendOrderConfirmation"
+        }
+      ]
+    },
+    {
+      "id": "placed",
+      "name": "Order placed",
+      "kind": "end",
+      "actor": "customer",
+      "summary": "Paid, and on its way to the warehouse"
+    },
+    {
+      "id": "payment-failed",
+      "name": "Payment failed",
+      "kind": "error",
+      "actor": "storefront",
+      "summary": "Says the card was declined; the stock is free again",
+      "next": "not-placed",
+      "confidence": "inferred"
+    },
+    {
+      "id": "not-placed",
+      "name": "Not placed",
+      "kind": "end",
+      "actor": "customer",
+      "summary": "No order; the customer can try again"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "happy-path",
+      "name": "Paid at once",
+      "summary": "Everything is in stock and the card is accepted.",
+      "outcome": "success",
+      "path": [
+        "place-order",
+        "validate-cart",
+        "reserve-stock",
+        "create-order",
+        "take-payment",
+        "payment-outcome",
+        "confirm",
+        "placed"
+      ]
+    },
+    {
+      "id": "card-declined",
+      "name": "Card declined",
+      "summary": "The provider declines the card; the order fails and its stock is released.",
+      "outcome": "failure",
+      "path": [
+        "place-order",
+        "validate-cart",
+        "reserve-stock",
+        "create-order",
+        "take-payment",
+        "payment-outcome",
+        "payment-failed",
+        "not-placed"
+      ]
+    },
+    {
+      "id": "out-of-stock",
+      "name": "Out of stock",
+      "summary": "An item sold out while it sat in the cart.",
+      "outcome": "failure",
+      "path": [
+        "place-order",
+        "validate-cart",
+        "show-problems",
+        "nothing-ordered"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "retry-payment",
+      "text": "After a declined card, should the customer retry on the same order instead of placing a new one?",
+      "about": [
+        "payment-failed"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "entities": [
+    {
+      "id": "order",
+      "name": "Order",
+      "summary": "What a customer buys in one checkout",
+      "table": "public.orders",
+      "stateField": "status",
+      "states": [
+        {
+          "id": "AWAITING_PAYMENT",
+          "summary": "Placed, stock reserved, payment not in yet"
+        },
+        {
+          "id": "PAID",
+          "summary": "Paid; on the warehouse's pick list"
+        },
+        {
+          "id": "PAYMENT_FAILED",
+          "summary": "The card was declined",
+          "terminal": true
+        },
+        {
+          "id": "CANCELLED",
+          "summary": "Never paid; cancelled by the expiry job",
+          "terminal": true
+        },
+        {
+          "id": "SHIPPED",
+          "summary": "With the carrier"
+        },
+        {
+          "id": "DELIVERED",
+          "summary": "Arrived; the return window runs"
+        },
+        {
+          "id": "REFUNDED",
+          "summary": "Returned and paid back",
+          "terminal": true
+        }
+      ],
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/db/schema.sql",
+          "kind": "table",
+          "symbol": "CREATE TABLE orders"
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "name": "Payment",
+      "summary": "The card payment for one order",
+      "table": "public.payments",
+      "stateField": "status",
+      "states": [
+        {
+          "id": "PENDING"
+        },
+        {
+          "id": "SUCCEEDED"
+        },
+        {
+          "id": "FAILED",
+          "terminal": true
+        },
+        {
+          "id": "REFUNDED",
+          "terminal": true
+        }
+      ],
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/db/schema.sql",
+          "kind": "table",
+          "symbol": "CREATE TABLE payments"
+        }
+      ]
+    },
+    {
+      "id": "return",
+      "name": "Return",
+      "summary": "A request to send a delivered order back",
+      "table": "public.returns",
+      "stateField": "status",
+      "states": [
+        {
+          "id": "REQUESTED"
+        },
+        {
+          "id": "APPROVED"
+        },
+        {
+          "id": "REJECTED",
+          "terminal": true
+        },
+        {
+          "id": "RECEIVED"
+        },
+        {
+          "id": "REFUNDED",
+          "terminal": true
+        }
+      ],
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/db/schema.sql",
+          "kind": "table",
+          "symbol": "CREATE TABLE returns"
+        }
+      ]
+    },
+    {
+      "id": "stock",
+      "name": "Stock",
+      "summary": "Items on hand and reserved, per product",
+      "table": "public.stock",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/db/schema.sql",
+          "kind": "table",
+          "symbol": "CREATE TABLE stock"
+        }
+      ]
+    }
+  ]
+}

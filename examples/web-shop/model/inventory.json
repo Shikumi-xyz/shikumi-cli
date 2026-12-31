@@ -1,0 +1,198 @@
+{
+  "flows": [
+    {
+      "id": "checkout",
+      "name": "Check out",
+      "domain": "sales",
+      "summary": "A customer turns a cart into a paid order.",
+      "actors": [
+        "customer",
+        "shop-api"
+      ],
+      "entry": [
+        {
+          "path": "examples/web-shop/shop/src/api/routes.ts",
+          "kind": "endpoint",
+          "symbol": "POST /orders",
+          "endpoint": "POST /orders"
+        }
+      ]
+    },
+    {
+      "id": "pay-for-order",
+      "name": "Pay for an order",
+      "domain": "payments",
+      "summary": "The card payment through the provider, ended by its webhook.",
+      "actors": [
+        "customer",
+        "payment-provider",
+        "shop-api"
+      ],
+      "entry": [
+        {
+          "path": "examples/web-shop/shop/src/payments/payments.ts",
+          "kind": "function",
+          "symbol": "startPayment"
+        }
+      ]
+    },
+    {
+      "id": "expire-unpaid-orders",
+      "name": "Expire unpaid orders",
+      "domain": "payments",
+      "summary": "Every 5 minutes the expiry job cancels orders left unpaid past the timeout and frees their stock.",
+      "actors": [
+        "expiry-job"
+      ],
+      "entry": [
+        {
+          "path": "examples/web-shop/shop/src/jobs/expire-unpaid-orders.ts",
+          "kind": "job",
+          "symbol": "expireUnpaidOrders"
+        }
+      ]
+    },
+    {
+      "id": "fulfil-order",
+      "name": "Fulfil an order",
+      "domain": "fulfilment",
+      "summary": "Pick, pack, ship and track a paid order until it is delivered.",
+      "actors": [
+        "warehouse",
+        "carrier",
+        "shop-api"
+      ],
+      "entry": [
+        {
+          "path": "examples/web-shop/shop/src/fulfilment/fulfil.ts",
+          "kind": "function",
+          "symbol": "startFulfilment"
+        }
+      ]
+    },
+    {
+      "id": "return-and-refund",
+      "name": "Return and refund",
+      "domain": "after-sales",
+      "summary": "Send a delivered order back and get the card refunded.",
+      "actors": [
+        "customer",
+        "support",
+        "warehouse",
+        "payment-provider"
+      ],
+      "entry": [
+        {
+          "path": "examples/web-shop/shop/src/api/routes.ts",
+          "kind": "endpoint",
+          "symbol": "POST /orders/:id/returns",
+          "endpoint": "POST /orders/:id/returns"
+        }
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "order",
+      "name": "Order",
+      "table": "public.orders",
+      "service": "shop-api",
+      "states": [
+        "AWAITING_PAYMENT",
+        "PAID",
+        "PAYMENT_FAILED",
+        "CANCELLED",
+        "SHIPPED",
+        "DELIVERED",
+        "REFUNDED"
+      ],
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/db/schema.sql",
+          "kind": "table",
+          "symbol": "CREATE TABLE orders"
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "name": "Payment",
+      "table": "public.payments",
+      "service": "shop-api",
+      "states": [
+        "PENDING",
+        "SUCCEEDED",
+        "FAILED",
+        "REFUNDED"
+      ],
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/db/schema.sql",
+          "kind": "table",
+          "symbol": "CREATE TABLE payments"
+        }
+      ]
+    },
+    {
+      "id": "return",
+      "name": "Return",
+      "table": "public.returns",
+      "service": "shop-api",
+      "states": [
+        "REQUESTED",
+        "APPROVED",
+        "REJECTED",
+        "RECEIVED",
+        "REFUNDED"
+      ],
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/db/schema.sql",
+          "kind": "table",
+          "symbol": "CREATE TABLE returns"
+        }
+      ]
+    },
+    {
+      "id": "stock",
+      "name": "Stock",
+      "table": "public.stock",
+      "service": "shop-api",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/db/schema.sql",
+          "kind": "table",
+          "symbol": "CREATE TABLE stock"
+        }
+      ]
+    },
+    {
+      "id": "customer",
+      "name": "Customer",
+      "table": "public.customers",
+      "service": "shop-api",
+      "summary": "An account that buys",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/db/schema.sql",
+          "kind": "table",
+          "symbol": "CREATE TABLE customers"
+        }
+      ]
+    },
+    {
+      "id": "product",
+      "name": "Product",
+      "table": "public.products",
+      "service": "shop-api",
+      "summary": "Something for sale, by SKU",
+      "anchors": [
+        {
+          "path": "examples/web-shop/shop/db/schema.sql",
+          "kind": "table",
+          "symbol": "CREATE TABLE products"
+        }
+      ]
+    }
+  ]
+}
