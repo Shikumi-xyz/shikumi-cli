@@ -1,5 +1,5 @@
 {
-  "sha": "b179e4f4bc8dabd18cbd6606aef9f6468c02c4c4",
+  "sha": "4b73f4517cc3b19fb9f48499b6bbfceb875d0f96",
   "lines": {
     "examples/web-shop/shop/db/schema.sql#CREATE TABLE customers": 8,
     "examples/web-shop/shop/db/schema.sql#CREATE TABLE orders": 26,

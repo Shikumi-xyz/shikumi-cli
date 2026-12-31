@@ -53,7 +53,7 @@ Write `npx @shikumi-xyz/cli`, not `npx shikumi`: that is another package's name.
 | `shikumi init [<dir>] [--repo <path>] [--ref <branch>]` | start a model of a code repo, or connect the one in `<dir>` |
 | `shikumi skills install [--agent <names> \| --all] [--project [<dir>]]` | install the agent skills, for you or into a project |
 | `shikumi check <model> [--branch <slug>] [--stamp] [--json]` | validate a model against the schema and the code |
-| `shikumi view [<model>…] [--port <n>]` | the viewer on local models, on 127.0.0.1 only |
+| `shikumi view [<model>…] [--port <n>]` | the viewer on local models, on 127.0.0.1 only (5188, or the next free port) |
 | `shikumi models [add <dir> \| remove <model>]` | the models registered on this machine |
 | `shikumi issues <model> [<number>…]` | sync the GitHub issues the model tracks (needs `gh`) |
 | `shikumi key set` · `shikumi whoami` | save the hosted app's API key (from stdin) · test it |
