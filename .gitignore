@@ -2,3 +2,7 @@ node_modules/
 dist/
 *.tgz
 .DS_Store
+
+# Local session files (CLAUDE.md, "The session handoff is local")
+NEXT.md
+CLAUDE.local.md
