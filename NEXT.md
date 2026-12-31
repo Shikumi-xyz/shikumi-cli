@@ -25,9 +25,27 @@ _Last updated: 2026-12-31._
 
 ## Open items
 
-- **T0: the first publish of 0.1.0**, by hand, following `RELEASING.md` ("The first release").
-  Needs the user's OK and their npm login. Then link each package to `release.yml` for trusted
-  publishing.
+- **Now: a test on a real project before publishing.** The user wants to see the packed CLI
+  (not the source) model a real backend on their machine first. The model lives outside this
+  repo, next to that backend, and nothing from it comes into this repo (no customer data).
+  What the test shows about the CLI, the skills or the schema goes into issues or fixes here,
+  in neutral words, before 0.1.0 is published.
+- **T0: the first publish of 0.1.0**, by hand, following `RELEASING.md` ("The first release"),
+  after the test. Needs the user's OK and their npm login (`npm whoami` = `bigromanov`, owner of
+  the `shikumi-xyz` org, checked 2026-12-31). The plan agreed so far:
+  1. On a branch `release/v0.1.0`: remove `"private": true` from the three `package.json`.
+  2. `pnpm install && pnpm schema && pnpm type-check && pnpm test && pnpm build && pnpm smoke`.
+  3. Publish core, viewer, cli in that order (`pnpm --filter <pkg> publish --access public`);
+     npm asks for a 2FA code each time, so the user pastes it or runs them with `! <command>`.
+  4. Check `npx @shikumi-xyz/cli@0.1.0 --version` in an empty directory, and
+     `npm view @shikumi-xyz/viewer dependencies` names `@shikumi-xyz/core: 0.1.0`.
+  5. The user links each package to `release.yml` on npmjs.com (trusted publishing).
+  6. Tag `v0.1.0` on the published commit and push (needs the user's OK); that tag's release run
+     fails at publish, as expected.
+- **Correction:** the docs say a `0.0.1` placeholder of `@shikumi-xyz/cli` is on npm. On
+  2026-12-31 `npm view` gave 404 for it and the org lists no packages. Fix `RELEASING.md` and
+  this file in the release PR (if it was unpublished in the last 24 h, the name is blocked
+  until then).
 - **T1: then, in the service repo** (not this one): take 0.1.0 (lockfile, `pnpm schema`, tests)
   and open its PR. Its CI fails until 0.1.0 is on npm.
 - **R1: make this repo public** when the user wants; then add npm provenance (`RELEASING.md`).
