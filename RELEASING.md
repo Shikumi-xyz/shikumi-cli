@@ -1,8 +1,8 @@
 # Releasing
 
 The three packages are released together under one version and one tag `v<version>`
-(ADR-0008). `@shikumi-xyz/cli` exists on npm as a `0.0.1` placeholder; `@shikumi-xyz/core` and
-`@shikumi-xyz/viewer` don't exist yet.
+(ADR-0008). 0.1.0 (2026-12-31) was the first, published by hand ("The first release" below);
+from then on releases go through a tag.
 
 ## Every release
 
@@ -20,8 +20,9 @@ The three packages are released together under one version and one tag `v<versio
 Trusted publishing is set per package on npmjs.com, so a package must exist first. The first
 publish is done by hand from a maintainer's machine:
 
-1. Remove `"private": true` from the three `package.json` (it guards against an accidental
-   publish until then).
+1. Remove `"private": true` from the three `package.json` (it guarded against an accidental
+   publish until then), through a PR: `pnpm publish` runs only on a clean `main` that matches
+   `origin/main`.
 2. `npm login` (an owner of the `shikumi-xyz` npm org, with 2FA).
 3. `pnpm build && pnpm smoke`, then, in this order:
    ```bash
