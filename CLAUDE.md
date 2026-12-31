@@ -17,6 +17,11 @@ last two from npm. Read `README.md` and `docs/ontology.md` before changing the o
 
 ## How work goes
 
+- **Only the CLI is worked on here.** A session in this repo changes this repo and nothing else:
+  the packages, the skills, the docs. The hosted service is a separate, private repo with its own
+  sessions: never edit, commit, push or open a PR there from here. When a change here needs a
+  step in the service (a version bump after a release, a new schema copy), say so as a to-do for
+  that repo's session.
 - One branch per change, from the latest `main` (`<kind>/<slug>`, e.g. `feat/view-port-flag`),
   and a PR to `main`; CI (`ci.yml`) must pass. Merge when the user says so.
 - A decision with lasting impact gets an ADR (next number in `docs/adr/README.md`), and code
