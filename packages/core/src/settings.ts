@@ -36,6 +36,9 @@ export const defaultSources = (env: NodeJS.ProcessEnv = process.env): Sources =>
 });
 
 /** A path for messages: the home directory as `~`. */
+/** The modelled repo's checkout: `~` expanded, a relative path taken from the model directory. */
+export const repoDir = (modelDir: string, path: string) => resolve(modelDir, path.replace(/^~(?=$|\/)/, homedir()));
+
 export const tildify = (p: string) => (p.startsWith(homedir() + "/") ? "~" + p.slice(homedir().length) : p);
 
 /** One config file, checked; a missing file is `{}`. */

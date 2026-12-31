@@ -22,7 +22,7 @@
           "properties": {
             "path": {
               "type": "string",
-              "description": "Local checkout the anchors are relative to; ~ is expanded"
+              "description": "Local checkout the anchors are relative to; ~ is expanded, a relative path is taken from the model directory"
             },
             "ref": {
               "type": "string",

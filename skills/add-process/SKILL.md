@@ -32,7 +32,12 @@ and `reference/shikumi.schema.json` (the exact shape of every file).
 
 1. Find the model's directory, `<model>` below: the one the user named, the current directory if
    it holds `project.json`, or one of `npx @shikumi-xyz/cli models` (registered models,
-   `<id>\t<dir>`). Ask if it is unclear. Always pass the directory to the CLI; it works whether or
+   `<id>\t<dir>`). Ask if it is unclear. **No model yet?** Start one beside the code:
+   `npx @shikumi-xyz/cli init <model dir> --repo <code repo> [--ref <branch>]` (asks nothing;
+   the branch defaults to the repo's current one, so name the one the model should describe),
+   then write `project.json` → `summary` in one sentence. A model whose `repo.path` is not on
+   this machine (moved, or shared): `npx @shikumi-xyz/cli init <model> --repo <code repo>`
+   connects it, keeping every file. Always pass the directory to the CLI; it works whether or
    not the model is registered. Read `reference/ontology.md` and `reference/shikumi.schema.json`
    from this skill's folder, then the model: `<model>/project.json`, `catalog.json`,
    `entities.json`, and the process that links to this one (a step whose
@@ -67,17 +72,51 @@ existing id another process uses. Extend an entity's `states` only with values r
 
 | Field         | How                                                                                                                                                                                                                                                             |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| steps         | 8–30. Kinds: `start`, `action`, `decision` (≥ 2 branches, no `next`), `wait` (a person or time), `external` (a third-party call), `error`, `end`.                                                                                                               |
+| process       | Required: `id`, `name`, `domain` (a catalog domain), `summary`, `trigger`, `start` (the start step's id), `steps`.                                                                                                                                              |
+| steps         | 8–30, each `{id, name, kind, actor, summary}`. Kinds: `start`, `action`, `decision` (≥ 2 branches, no `next`), `wait` (a person or time), `external` (a third-party call), `error`, `end`. Every step but an `end` goes on, by `next` or `branches`: an `error` too, to an `end` (or a recovery step). |
 | actor         | Who does the step — a lane in the viewer. A step calling a third party belongs to the third party's actor when the third party does the work.                                                                                                                   |
 | summary       | One sentence a business person understands. Mechanics go in `details` (markdown).                                                                                                                                                                               |
-| branches      | `label` = short edge text; `condition` = as written in code (codes, constants, predicates).                                                                                                                                                                     |
+| branches      | `{id, label, to, condition?}`: `label` = short edge text, `to` = the next step's id, `condition` = as written in code (codes, constants, predicates).                                                                                                          |
 | gates / rules | Ids from the catalog. Add the switch that changes the step, and the invariant it keeps.                                                                                                                                                                         |
-| reads/writes  | `{entity, from?, to?, fields?}`, states as stored. Read the real `from` in code: omit it only for a create, `"*"` for an update with no state guard; several guarded sources are several writes. A write that changes columns but not the state names `fields`. |
+| reads/writes  | `{entity, from?, to?, fields?}`, states **as stored**: read the column's type, not just the enum (SQLAlchemy's `Enum(MyEnum)` stores member names, `RECEIVED`, unless `values_callable` is set; then the values, `"received"`). Read the real `from` in code: omit it only for a create, `"*"` for an update with no state guard; several guarded sources are several writes. A write that changes columns but not the state names `fields`. |
 | anchors       | `path` + `symbol` + `kind`; `endpoint` for a handler. The symbol must appear in the file at the ref. Prefer the narrowest symbol; `kind: "file"` only when nothing narrower fits. No `line` — `--stamp` computes it.                                            |
 | subprocess    | On a step that deserves its own process; the check warns until it exists.                                                                                                                                                                                       |
 | returns       | On each end step of a process another one calls: the caller's step where the flow goes on (reachable after the calling step). Write it when you add a subprocess, and when a parent gains a new outcome.                                                        |
-| scenarios     | 3–8 named situations, each a real path (every pair joined by `next` or a branch), covering every `end` and the riskiest branches (money taken, real booking). `outcome`: success / failure / compensated / pending.                                             |
-| questions     | Everything you could not settle. `about` names the step/gate/rule/entity ids.                                                                                                                                                                                   |
+| scenarios     | `{id, name, summary, path, outcome}`. 3–8 named situations, each a real path (every pair joined by `next` or a branch), covering every `end` and the riskiest branches (money taken, real booking). `outcome`: success / failure / compensated / pending.                                             |
+| questions     | `{id, text, about?}`: everything you could not settle; `about` names the step/gate/rule/entity ids.                                                                                                                                                            |
+
+The smallest process the check accepts, to start from (`reference/shikumi.schema.json` →
+`Process` has every field):
+
+```json
+{
+  "id": "place-order",
+  "name": "Place an order",
+  "domain": "sales",
+  "summary": "A customer buys what is in the cart.",
+  "trigger": "The customer presses Buy",
+  "start": "buy",
+  "steps": [
+    { "id": "buy", "name": "Buy", "kind": "start", "actor": "customer", "summary": "Presses Buy", "next": "in-stock" },
+    {
+      "id": "in-stock", "name": "In stock?", "kind": "decision", "actor": "shop", "summary": "Checks the stock",
+      "branches": [
+        { "id": "yes", "label": "in stock", "condition": "stock >= qty", "to": "placed" },
+        { "id": "no", "label": "sold out", "condition": "stock < qty", "to": "sold-out" }
+      ],
+      "anchors": [{ "path": "src/orders.ts", "symbol": "createOrder", "kind": "function" }]
+    },
+    { "id": "sold-out", "name": "Sold out", "kind": "error", "actor": "shop", "summary": "Says it is sold out", "next": "not-placed" },
+    { "id": "not-placed", "name": "Not placed", "kind": "end", "actor": "shop", "summary": "Nothing is stored" },
+    { "id": "placed", "name": "Placed", "kind": "end", "actor": "shop", "summary": "The order exists", "writes": [{ "entity": "order", "to": "PLACED" }] }
+  ],
+  "scenarios": [
+    { "id": "happy", "name": "Bought", "summary": "In stock, order placed", "path": ["buy", "in-stock", "placed"], "outcome": "success" },
+    { "id": "sold-out", "name": "Sold out", "summary": "Nothing placed", "path": ["buy", "in-stock", "sold-out", "not-placed"], "outcome": "failure" }
+  ],
+  "questions": [{ "id": "reserve", "text": "Is stock reserved before payment?", "about": ["in-stock"] }]
+}
+```
 
 Then add the id to `project.json` → `processes`. If `inventory.json` already lists the flow, use
 its id and keep its entry (refresh its summary and `entry` anchors if the code says otherwise); if

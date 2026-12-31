@@ -38,7 +38,6 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
 import {
@@ -55,7 +54,7 @@ import {
   TrackedIssues,
 } from "./schema.ts";
 import { resolveModel } from "./models.ts";
-import { defaultSources, type Sources } from "./settings.ts";
+import { defaultSources, repoDir, type Sources } from "./settings.ts";
 
 
 /**
@@ -161,7 +160,7 @@ export function checkModel(dir: string, opts: CheckOptions = {}): CheckReport {
     : [];
 
   // --- git access to the modelled repo, at its ref --------------------------------
-  const repoPath = project.repo.path.replace(/^~/, homedir());
+  const repoPath = repoDir(dir, project.repo.path);
   const git = (...args: string[]) =>
     execFileSync("git", ["-C", repoPath, ...args], {
       encoding: "utf8",

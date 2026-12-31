@@ -19,10 +19,12 @@ A model lives in its own repo, usually next to the code it describes, never in t
 ## Quick start
 
 ```bash
-npx @shikumi-xyz/cli skills install    # add-process and shikumi-sync, into ~/.claude/skills
-# in Claude Code, in your code repo: "model the checkout process"
-npx @shikumi-xyz/cli check ./shikumi   # the model still matches the code?
-npx @shikumi-xyz/cli view ./shikumi    # look at it: http://127.0.0.1:5188/
+# beside your code repo ../shop:
+npx @shikumi-xyz/cli init shikumi --repo shop          # a model of shop's current branch
+npx @shikumi-xyz/cli skills install --project shikumi  # the skills, for Claude Code
+# in your agent, in shikumi/: "model the checkout process"
+npx @shikumi-xyz/cli check shikumi     # the model still matches the code?
+npx @shikumi-xyz/cli view shikumi      # look at it: http://127.0.0.1:5188/
 ```
 
 Always write `npx @shikumi-xyz/cli`, not `npx shikumi`: the unscoped name belongs to another
@@ -30,6 +32,7 @@ package. Once installed (`npm i -g @shikumi-xyz/cli`), the command is `shikumi`.
 
 | Command                                   | Does                                                                |
 | ----------------------------------------- | ------------------------------------------------------------------- |
+| `shikumi init [<dir>] [--repo <path>] [--ref <branch>]` | start a model of a code repo, or connect the one in `<dir>` |
 | `shikumi check <model> [--branch <slug>] [--stamp] [--json]` | validate a model against the schema and the code |
 | `shikumi view [<model>…] [--port <n>]`    | the viewer on local models, reloaded on every change                |
 | `shikumi models [add <dir> \| remove <model>]` | the models registered on this machine                          |
@@ -37,7 +40,12 @@ package. Once installed (`npm i -g @shikumi-xyz/cli`), the command is `shikumi`.
 | `shikumi push <model> [--no-check]`       | upload the model to the hosted Shikumi app as its next version      |
 | `shikumi watch <model>`                   | push again after each change whose check passes                     |
 | `shikumi key set` · `shikumi whoami`      | save the hosted app's API key (from stdin) · test it                |
-| `shikumi skills install [--project]`      | install the Claude Code skills                                      |
+| `shikumi skills install [--agent <names> \| --all] [--project [<dir>]]` | install the skills for an agent, globally or into a project |
+
+Skills go where each agent looks for them ([ADR-0009](docs/adr/ADR-0009-skills-for-several-agents.md)):
+`claude` (the default) `.claude/skills`, `agents` or `codex` `.agents/skills` (the shared folder
+Cursor, Copilot and Gemini CLI read too), `cursor` `.cursor/skills`, `copilot` `.github/skills`
+(`~/.copilot/skills` for the user), `gemini` `.gemini/skills`.
 
 `<model>` is a model directory (`.` works inside one) or the id of a registered model.
 Settings live in `~/.config/shikumi/config.json`; `SHIKUMI_MODELS`, `SHIKUMI_API_KEY` and

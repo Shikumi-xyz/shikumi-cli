@@ -23,6 +23,12 @@ Drill-down: domain → process flowchart → step → code.
 
 ## A model's files
 
+`shikumi init <dir> --repo <code repo>` starts one: `project.json`, `catalog.json` and
+`entities.json`, empty but for the project and its repo. On a directory that already holds a
+model it connects it instead: every file is kept, the repo and ref are checked, `--repo` /
+`--ref` point it at another checkout (a moved one, or a model shared from someone else's
+machine), and a missing `catalog.json` or `entities.json` is added.
+
 | File                          | What                                                                         |
 | ----------------------------- | ---------------------------------------------------------------------------- |
 | `<model>/project.json`        | Repo path, ref, `verifiedAt`, list of processes                            |
@@ -117,6 +123,8 @@ full copy of only the model files the branch changes. A file not copied is the b
 
 ## Rules for a model
 
+- Every step but an `end` goes on (`next` or `branches`), an `error` step too: to an `end`, or
+  to the step that recovers. A `decision` has at least two branches and no `next`.
 - Model the business first, then anchor it. A step without an anchor is allowed (a warning), an
   anchor without a step is not.
 - Never write a credential value, a real person's data or a card number into a model.

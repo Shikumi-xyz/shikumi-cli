@@ -4,7 +4,7 @@ Decisions with lasting impact. Numbers go up by one and are never reused; a reve
 keeps its record, marked `superseded by ADR-<nnnn>`. These start at the split from the hosted
 service's repo (2026-12-31); their "origin" lines name where each was first decided.
 
-**Next number: 0009**
+**Next number: 0010**
 
 | ADR                                             | Title                                                                    |
 | ----------------------------------------------- | ------------------------------------------------------------------------ |
@@ -16,6 +16,7 @@ service's repo (2026-12-31); their "origin" lines name where each was first deci
 | [0006](ADR-0006-skills-ship-in-the-cli.md)      | The skills ship inside the CLI; installing never overwrites              |
 | [0007](ADR-0007-one-viewer-two-hosts.md)        | One viewer, two hosts; `shikumi view` on 127.0.0.1                       |
 | [0008](ADR-0008-packages-and-releases.md)       | Three packages, one version, released from a tag                         |
+| [0009](ADR-0009-skills-for-several-agents.md)   | The skills install for several agents, each into its own folder          |
 
 ## Template: `ADR-<nnnn>-<slug>.md`
 

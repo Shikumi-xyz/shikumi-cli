@@ -86,6 +86,22 @@ step(
   skills.stdout.trim().split("\n").join("; "),
 );
 
+const fresh = join(work, "fresh-model");
+const init = shikumi(["init", fresh, "--repo", shop.repo]);
+const freshCheck = shikumi(["check", fresh]);
+step("init starts a model that passes the check", init.status === 0 && freshCheck.status === 0, freshCheck.stdout.split("\n")[0]);
+const again = shikumi(["init", fresh]);
+step("init on that model connects it, changing nothing", again.status === 0 && /as it already was/.test(again.stdout), again.stdout.split("\n")[0]);
+
+const perProject = shikumi(["skills", "install", "--project", fresh, "--agent", "codex,copilot"]);
+step(
+  "skills install --project <dir> --agent codex,copilot",
+  perProject.status === 0 &&
+    existsSync(join(fresh, ".agents", "skills", "add-process", "SKILL.md")) &&
+    existsSync(join(fresh, ".github", "skills", "shikumi-sync", "SKILL.md")),
+  perProject.stdout.trim().split("\n").at(-1),
+);
+
 // view: start it on a free port, read files.json, stop it.
 const viewer = spawn(bin, ["view", shop.model, "--port", "0"], { cwd: project, env });
 const url = await new Promise<string>((ok, fail) => {
