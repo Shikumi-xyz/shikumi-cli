@@ -1,7 +1,6 @@
 {
   "name": "@shikumi-xyz/cli",
   "version": "0.1.0",
-  "private": true,
   "description": "Model what a business does, anchored to its code: check a Shikumi model, view it, and sync it to the hosted app",
   "license": "Apache-2.0",
   "type": "module",

@@ -1,7 +1,6 @@
 {
   "name": "@shikumi-xyz/viewer",
   "version": "0.1.0",
-  "private": true,
   "description": "The Shikumi model viewer: processes, entities, concepts and findings, as React components",
   "license": "Apache-2.0",
   "type": "module",
