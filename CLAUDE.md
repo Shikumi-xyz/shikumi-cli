@@ -19,6 +19,8 @@ last two from npm. Read `README.md` and `docs/ontology.md` before changing the o
   the model files.
 - **The user config is the only settings file** (`~/.config/shikumi/config.json`, `0600`). The
   API key is read from stdin and never written into a model directory.
+- **Apache-2.0.** `LICENSE` at the root is copied into each package (npm ships only the package
+  folder's); keep the four identical.
 - **One version for the three packages**, released together under one tag `v<version>`.
 - **Commits** end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Don't push,
   tag or publish unless the user asks.

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "The Shikumi engine: the ontology (Zod), the check, the model registry and the sync client",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "type": "module",
   "repository": { "type": "git", "url": "git+https://github.com/Shikumi-xyz/shikumi-cli.git", "directory": "packages/core" },
   "engines": { "node": ">=20.11" },

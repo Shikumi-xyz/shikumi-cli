@@ -29,7 +29,7 @@ step("npm pack", !!tarball, tarball);
 const listing = sh("tar", ["-tzf", join(work, tarball!)], work).split("\n").filter(Boolean).sort();
 step(
   "the tarball holds bin, dist, skills and package.json only",
-  listing.every((f) => /^package\/(bin\/|dist\/|skills\/|package\.json$|README\.md$)/.test(f)) &&
+  listing.every((f) => /^package\/(bin\/|dist\/|skills\/|package\.json$|README\.md$|LICENSE$)/.test(f)) &&
     listing.includes("package/dist/shikumi.js") &&
     listing.includes("package/dist/viewer/index.html") &&
     listing.includes("package/skills/add-process/SKILL.md") &&

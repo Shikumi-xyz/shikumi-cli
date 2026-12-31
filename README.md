@@ -72,3 +72,7 @@ pnpm schema                # after a change to packages/core/src/schema.ts
 
 The hosted app (sign-in, teams, model versions) is a separate service that uses
 `@shikumi-xyz/core` and `@shikumi-xyz/viewer` from npm.
+
+## Licence
+
+[Apache-2.0](LICENSE).
