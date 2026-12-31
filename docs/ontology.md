@@ -24,7 +24,10 @@ Drill-down: domain → process flowchart → step → code.
 ## A model's files
 
 `shikumi init <dir> --repo <code repo>` starts one: `project.json`, `catalog.json` and
-`entities.json`, empty but for the project and its repo.
+`entities.json`, empty but for the project and its repo. On a directory that already holds a
+model it connects it instead: every file is kept, the repo and ref are checked, `--repo` /
+`--ref` point it at another checkout (a moved one, or a model shared from someone else's
+machine), and a missing `catalog.json` or `entities.json` is added.
 
 | File                          | What                                                                         |
 | ----------------------------- | ---------------------------------------------------------------------------- |

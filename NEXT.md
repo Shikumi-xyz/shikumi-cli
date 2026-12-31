@@ -40,9 +40,12 @@ _Last updated: 2026-12-31 (after the first real-project test)._
   - Also on that branch: `skills install --project [<dir>]` and `--agent` / `--all` for Claude
     Code, Codex (`.agents/skills`), Cursor, GitHub Copilot, Gemini CLI (ADR-0009); a relative
     `repo.path` is taken from the model directory.
-  - To file as issues (texts written, `gh` here is signed in as an account that can't see this
-    repo): **F2** nothing builds `inventory.json`; **F6** no parallel steps in the schema;
-    **F7** glossary must be markdown; **F8** `view` serves every `.json` in the model dir.
+  - `init` on a directory that already holds a model connects it: keeps every file, checks its
+    repo and ref, `--repo` / `--ref` repoint it (a moved or shared model).
+  - PR #1 (`feat/first-run-fixes`) holds all of it. Filed as issues: #2 (F2, nothing builds
+    `inventory.json`), #3 (F6, no parallel steps), #4 (F7, glossary must be markdown), #5 (F8,
+    `view` serves every `.json`). `gh` here: the active account can't see this repo; use
+    `GH_TOKEN=$(gh auth token -u BigRomanov) gh …`.
 - **T0: the first publish of 0.1.0**, by hand, following `RELEASING.md` ("The first release"),
   after the test. Needs the user's OK and their npm login (`npm whoami` = `bigromanov`, owner of
   the `shikumi-xyz` org, checked 2026-12-31). The plan agreed so far:

@@ -13,7 +13,7 @@ import { main as watchMain } from "@shikumi-xyz/core/sync/watch";
 import { ISSUES_USAGE, main as issuesMain } from "@shikumi-xyz/core/issues";
 import { addModel, modelDirs, removeModel, resolveModel } from "@shikumi-xyz/core/models";
 import { DEFAULT_PORT, serveViewer } from "./view.ts";
-import { INIT_USAGE, InitError, initModel, parseInitArgs } from "./init.ts";
+import { INIT_USAGE, InitError, initModel, type InitResult, parseInitArgs } from "./init.ts";
 import { DEFAULT_API_URL } from "@shikumi-xyz/core/sync/config";
 import { AGENT_ALIASES, AGENTS, type Agent, installSkills, parseAgent, SkillsRefused, skillsDir, userSkillsDir } from "./skills.ts";
 
@@ -24,7 +24,8 @@ const help = () => `shikumi ${VERSION} — model what a business does, anchored 
 
 Usage:
   ${INIT_USAGE}
-                                          start a model of a code repo (its current branch)
+                                          start a model of a code repo (its current branch),
+                                          or connect the model already in <model dir>
   shikumi check ${CHECK_USAGE}
   shikumi push ${PUSH_USAGE}
   shikumi watch <project | model dir>     push on every change whose check passes
@@ -185,21 +186,31 @@ function models(argv: string[], sources: Sources): number {
 function init(argv: string[]): number {
   const opts = parseInitArgs(argv);
   if (!opts) return usage(INIT_USAGE);
-  let files: string[];
+  let r: InitResult;
   try {
-    files = initModel(opts);
+    r = initModel(opts);
   } catch (e) {
     if (!(e instanceof InitError)) throw e;
     console.error(e.message);
     return 1;
   }
-  for (const f of files) console.log(`created ${tildify(f)}`);
   const dir = tildify(resolve(opts.dir));
-  console.log(`
+  if (r.connected)
+    console.log(
+      `connected the model ${r.id} in ${dir} (${r.processes} process(es)) to ${r.repo.path} @ ${r.repo.ref}` +
+        (r.updated.length ? "" : ", as it already was"),
+    );
+  for (const f of r.updated) console.log(`updated ${tildify(f)}`);
+  for (const f of r.created) console.log(`created ${tildify(f)}`);
+  console.log(
+    r.connected
+      ? `\nNext:\n  shikumi check ${dir}`
+      : `
 Next:
   shikumi skills install --project ${dir}    the skills, for Claude Code (--agent for others)
   then, in your agent: "model the <name> process"   it writes processes/ and runs the check
-  shikumi check ${dir}`);
+  shikumi check ${dir}`,
+  );
   return 0;
 }
 

@@ -35,7 +35,9 @@ and `reference/shikumi.schema.json` (the exact shape of every file).
    `<id>\t<dir>`). Ask if it is unclear. **No model yet?** Start one beside the code:
    `npx @shikumi-xyz/cli init <model dir> --repo <code repo> [--ref <branch>]` (asks nothing;
    the branch defaults to the repo's current one, so name the one the model should describe),
-   then write `project.json` → `summary` in one sentence. Always pass the directory to the CLI; it works whether or
+   then write `project.json` → `summary` in one sentence. A model whose `repo.path` is not on
+   this machine (moved, or shared): `npx @shikumi-xyz/cli init <model> --repo <code repo>`
+   connects it, keeping every file. Always pass the directory to the CLI; it works whether or
    not the model is registered. Read `reference/ontology.md` and `reference/shikumi.schema.json`
    from this skill's folder, then the model: `<model>/project.json`, `catalog.json`,
    `entities.json`, and the process that links to this one (a step whose

@@ -90,6 +90,8 @@ const fresh = join(work, "fresh-model");
 const init = shikumi(["init", fresh, "--repo", shop.repo]);
 const freshCheck = shikumi(["check", fresh]);
 step("init starts a model that passes the check", init.status === 0 && freshCheck.status === 0, freshCheck.stdout.split("\n")[0]);
+const again = shikumi(["init", fresh]);
+step("init on that model connects it, changing nothing", again.status === 0 && /as it already was/.test(again.stdout), again.stdout.split("\n")[0]);
 
 const perProject = shikumi(["skills", "install", "--project", fresh, "--agent", "codex,copilot"]);
 step(
