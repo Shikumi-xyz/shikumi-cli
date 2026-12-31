@@ -30,6 +30,26 @@ _Last updated: 2026-12-31._
   repo, next to that backend, and nothing from it comes into this repo (no customer data).
   What the test shows about the CLI, the skills or the schema goes into issues or fixes here,
   in neutral words, before 0.1.0 is published.
+  First run (2026-12-31, a Python/FastAPI + Celery backend, packed CLI 0.1.0): one process of
+  30 steps / 45 anchors and an inventory of 73 flows / 42 entities pass `check` and `--stamp`;
+  `view` serves them. What it showed:
+  - **F1: no way to start a model.** No `shikumi init`; `add-process` assumes `project.json`
+    exists. A new user must hand-write `project.json`, `catalog.json`, `entities.json`.
+  - **F2: nothing builds `inventory.json`** (the list of every flow). It was done by hand with a
+    subagent; it wants its own skill (or a step in `add-process` for a model's first process).
+  - **F3: the skill's field table is not the schema.** Branches need `id` and `to` (the table
+    says label/condition), scenarios need `summary`, questions use `text`. Mark the required
+    fields in the table, or give one complete minimal process.
+  - **F4: an `error` step must lead somewhere** (`next` to an end); not said in the skill or
+    `docs/ontology.md`.
+  - **F5: "states as stored" is a trap with SQLAlchemy:** a plain `Enum(PyEnum)` column stores
+    member *names* (`RECEIVED`), not values (`"received"`). Worth a line in the skill.
+  - **F6: no parallel steps.** A Celery group (two stages at once) had to be drawn in sequence.
+    Schema question, not urgent.
+  - **F7: `project.json` → `glossary` takes markdown only;** a project with a JSON glossary
+    can't use concepts.
+  - **F8: `view` serves every `.json` in the model dir** (a stray draft file showed up in
+    `files.json`). Minor.
 - **T0: the first publish of 0.1.0**, by hand, following `RELEASING.md` ("The first release"),
   after the test. Needs the user's OK and their npm login (`npm whoami` = `bigromanov`, owner of
   the `shikumi-xyz` org, checked 2026-12-31). The plan agreed so far:
