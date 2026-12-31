@@ -9,7 +9,6 @@ last two from npm. Read `README.md` and `docs/ontology.md` before changing the o
 | Document                         | What it holds                                                          |
 | -------------------------------- | ---------------------------------------------------------------------- |
 | `README.md`                      | What Shikumi is, the commands, the layout, developing                  |
-| `NEXT.md`                        | The session handoff: where things stand, open items, the first step    |
 | `docs/adr/`                      | Decisions with lasting impact ([index](docs/adr/README.md))            |
 | `docs/ontology.md`               | The ontology, the check, the rules for a model                         |
 | `RELEASING.md`                   | How a version is published, and the first publish                      |
@@ -26,7 +25,10 @@ last two from npm. Read `README.md` and `docs/ontology.md` before changing the o
   and a PR to `main`; CI (`ci.yml`) must pass. Merge when the user says so.
 - A decision with lasting impact gets an ADR (next number in `docs/adr/README.md`), and code
   cites it only where the why isn't clear from the code: `// ADR-0007: 127.0.0.1 only.`
-- Rewrite `NEXT.md` at the end of a session. It must stand alone.
+- **The session handoff is local.** `NEXT.md` (where things stand, open items, the first step)
+  and `CLAUDE.local.md` (notes for one machine or account) are gitignored, never committed: the
+  repo is public. Rewrite `NEXT.md` at the end of a session; it must stand alone. Work the public
+  may see goes in GitHub issues.
 
 ## Rules
 
